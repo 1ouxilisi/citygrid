@@ -7,14 +7,30 @@
 
 工程规则平时散在三处：标准条文里、一堆 Excel 里、和某个老工程师的脑子里。第一种要人读，第二种改一个参数全链重做，第三种人一走就没了。这个项目把它们搬到第四处——代码：
 
-19 条规则各带条文号与限值　·　8 项交叉校核（容载比 / 短路 / N-1 / 通道 / 电压 / 无功 / 保护）　·　220 项测试　·　4 个真实区域跑通
+19 条规则各带条文号与限值　·　8 项交叉校核（容载比 / 短路 / N-1 / 通道 / 电压 / 无功 / 保护）　·　230 项测试　·　4 个真实区域跑通
 
 给一个新区：用地面积、分区负荷密度、主变配置 → 出 220/110kV 站数与容量、10kV 回数、短路与容载比校核、投资估算，以及 6 张 A2 图纸。换城市只换一个 JSON。
 每条结论带条文出处；不合规就报偏差、给整改路径、算整改代价，不把不合格的数字藏起来。
 
 城市电网只是被选中的例子，不是题目本身——规则外置成 JSON，换标准、换场景只改配置。
 
-> Engineering rules, written as software. 19 rule clauses with their source article, 8 cross-checks, 220 tests, four real districts. Give it area, load density and transformer types; get substations, feeders, a compliance table, cost estimates and draw-ready sheets. The grid is the example, not the point.
+> Engineering rules, written as software. 19 rule clauses with their source article, 8 cross-checks, 230 tests, four real districts. Give it area, load density and transformer types; get substations, feeders, a compliance table, cost estimates and draw-ready sheets. The grid is the example, not the point.
+
+## 第二套规则：IEC 60909
+
+城网那套规则来自 GB/DL。同一副骨架可以装别的规则——下面是一份按 IEC 60909-0:2016 写的短路电流模块，
+用来证明"换标准只改规则"不是一句口号：
+
+```bash
+python3 citygrid/examples/make_sc_report.py     # 生成一页 A4 的算例报告
+python3 -m pytest citygrid/tests/test_iec60909.py -q   # 10 项测试
+```
+
+一个 10 kV 母线、两台 110/10 kV 变压器、3 根并联电缆：**Ik″ = 37.70 kA，ip = 72.5 kA**。
+报告里每一行阻抗都带公式，客户拿计算器能复算；另有一条手算交叉校验（27.38 kA 对 27.38 kA，差 0.00%）。
+
+它故意不做的事也写在报告第 6 节：网状网络、电动机与发电机馈入、最小短路电流（保护整定用）、热效应电流 Ith。
+宁可说清楚不做什么，也不要给一个看不出边界的数。
 
 ## 它解决什么
 
@@ -90,7 +106,7 @@ R04  220kV 母线短路 75.3 kA  ≤40      ✗
 ```bash
 pip install pytest
 python -m pytest citygrid/tests -q
-# 220 passed
+# 230 passed
 ```
 
 31 个测试文件覆盖计算层（负荷、布点、短路、可靠性、投资）与校验层（规则、八关）。测试锁的是数字，不是「能跑」。
@@ -122,7 +138,7 @@ citygrid/
 ├── cli.py            # 18 个子命令
 ├── rules.json        # 规则限值
 ├── examples/         # 18 个算例
-└── tests/            # 220 项测试
+└── tests/            # 230 项测试
 ```
 
 ## 已知边界
@@ -155,7 +171,7 @@ python -m citygrid build -c citygrid/examples/newtown_60km2.json -o out   # 再�
 
 首个提交就是 103 个文件的快照，不是按天长出来的。工具先在本地写通，写完才想起来建仓库，所以 git 历史里没有"怎么走到这一步"，只有"走到了"。
 
-这说明一件事：**光看 commit 判断不出这堆代码可不可信**。能判断的只有测试和实跑——220 项测试、四个尺度的算例、三次真机实测、CI 三个版本。代码可以怀疑，跑一遍就不用怀疑。
+这说明一件事：**光看 commit 判断不出这堆代码可不可信**。能判断的只有测试和实跑——230 项测试、四个尺度的算例、三次真机实测、CI 三个版本。代码可以怀疑，跑一遍就不用怀疑。
 
 也正是因为这个，CI 第一次跑就抓出了两个真 bug：一个 f-string 语法只有 3.12 认，另一个字体回退在新版 matplotlib 会抛异常。写了"支持 3.9+"却从没在 3.9 上跑过，这种话只有机器能替我拆穿。
 

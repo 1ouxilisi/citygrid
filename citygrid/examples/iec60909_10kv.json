@@ -1,0 +1,14 @@
+{
+  "name": "10 kV busbar, two 110/10 kV transformers fed from a 5000 MVA grid",
+  "fault": {"un_kv": 10.0, "c_max": 1.10},
+  "sources": [
+    {"type": "system", "name": "110 kV grid, Ssc = 5000 MVA", "sun_kv": 110, "ssc_mva": 5000, "rx": 0.1, "un_kv": 110}
+  ],
+  "transformers": [
+    {"name": "T1 50 MVA ukr 10.5%", "sr_mva": 50, "ukr_pct": 10.5, "pkr_kw": 200, "un_hv_kv": 110, "un_lv_kv": 10},
+    {"name": "T2 50 MVA ukr 10.5%", "sr_mva": 50, "ukr_pct": 10.5, "pkr_kw": 200, "un_hv_kv": 110, "un_lv_kv": 10}
+  ],
+  "cables": [
+    {"name": "3 x XLPE 240 mm2, 1.2 km", "r_ohm_km": 0.125, "x_ohm_km": 0.080, "length_km": 1.2, "parallel": 3}
+  ]
+}
