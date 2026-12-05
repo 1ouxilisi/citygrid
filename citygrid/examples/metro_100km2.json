@@ -1,0 +1,44 @@
+{
+  "name": "某市东部新城",
+  "area_km2": 100,
+  "width_km": 20,
+  "height_km": 5,
+  "districts": [
+    {
+      "name": "北部居住",
+      "area_km2": 40,
+      "density": 6.0,
+      "type": "res"
+    },
+    {
+      "name": "中部商务",
+      "area_km2": 30,
+      "density": 8.0,
+      "type": "com"
+    },
+    {
+      "name": "南部产业",
+      "area_km2": 30,
+      "density": 6.0,
+      "type": "ind"
+    }
+  ],
+  "simultaneity": 0.85,
+  "system_fault_mva": 9000,
+  "line_km_220": 35,
+  "transformer_220": {
+    "mva": 180,
+    "uk_hm": 0.14,
+    "uk_hl": 0.36,
+    "n_per": 3
+  },
+  "transformer_110": {
+    "mva": 50,
+    "uk": 0.105
+  },
+  "unit_cost_yuan_kw": 8800,
+  "station_cost_wan": 19500,
+  "mv_out_220": false,
+  "room_kva": 800,
+  "box_kva": 630
+}

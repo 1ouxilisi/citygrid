@@ -1,0 +1,15 @@
+{
+  "name": "福田区（真实数据验证）",
+  "scope": "metro",
+  "area_km2": 78.66,
+  "width_km": 8.9,
+  "height_km": 8.8,
+  "population_wan": 156,
+  "districts": [
+    { "name": "福田全区", "area_km2": 78.66, "density": 23.26, "type": "com" }
+  ],
+  "simultaneity": 1.0,
+  "transformer_220": { "mva": 240, "uk_hm": 0.14, "uk_hl": 0.34, "n_per": 3 },
+  "transformer_110": { "mva": 50, "uk": 0.105 },
+  "mv_out_220": false
+}

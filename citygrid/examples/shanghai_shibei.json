@@ -1,0 +1,50 @@
+{
+  "name": "上海市北供电区",
+  "area_km2": 390,
+  "width_km": 24,
+  "height_km": 16.3,
+  "districts": [
+    {
+      "name": "西部居住区",
+      "area_km2": 150,
+      "density": 14.0,
+      "type": "res"
+    },
+    {
+      "name": "中部商业区",
+      "area_km2": 140,
+      "density": 18.0,
+      "type": "com"
+    },
+    {
+      "name": "东部产业区",
+      "area_km2": 100,
+      "density": 14.0,
+      "type": "ind"
+    }
+  ],
+  "simultaneity": 0.95,
+  "system_fault_mva": 30000,
+  "line_km_220": 45,
+  "transformer_220": {
+    "mva": 240,
+    "uk_hm": 0.14,
+    "uk_hl": 0.36
+  },
+  "transformer_110": {
+    "mva": 50,
+    "uk": 0.105,
+    "n_per": 3
+  },
+  "unit_cost_yuan_kw": 12000,
+  "mv_out_220": false,
+  "room_kva": 1000,
+  "box_kva": 800,
+  "unit_cost_line_yuan_kw": 7800,
+  "share_110": 0.6,
+  "mw_per_110": 79.8,
+  "n110_built": 43,
+  "reliability_up_only": true,
+  "population_wan": 450,
+  "per_feeder_mw": 6.0
+}

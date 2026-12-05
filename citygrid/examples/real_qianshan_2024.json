@@ -1,0 +1,24 @@
+{
+  "name": "铅山县（真实数据验证）",
+  "area_km2": 2178,
+  "width_km": 60,
+  "height_km": 36.3,
+  "population_wan": 48,
+  "districts": [
+    {
+      "name": "全县",
+      "area_km2": 2178,
+      "density": 0.1131,
+      "type": "mix"
+    }
+  ],
+  "simultaneity": 1.0,
+  "transformer_220": {
+    "mva": 330,
+    "uk_hm": 0.14,
+    "uk_hl": 0.36,
+    "n_per": 1
+  },
+  "mv_out_220": false,
+  "scope": "county"
+}

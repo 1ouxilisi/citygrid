@@ -1,0 +1,44 @@
+{
+  "name": "某县城新区",
+  "area_km2": 25,
+  "width_km": 5,
+  "height_km": 5,
+  "districts": [
+    {
+      "name": "老城居住",
+      "area_km2": 12,
+      "density": 5.5,
+      "type": "res"
+    },
+    {
+      "name": "新区商业",
+      "area_km2": 7,
+      "density": 8.0,
+      "type": "com"
+    },
+    {
+      "name": "工业园区",
+      "area_km2": 6,
+      "density": 5.5,
+      "type": "ind"
+    }
+  ],
+  "simultaneity": 0.85,
+  "system_fault_mva": 6000,
+  "line_km_220": 18,
+  "transformer_220": {
+    "mva": 120,
+    "uk_hm": 0.14,
+    "uk_hl": 0.36,
+    "n_per": 2
+  },
+  "transformer_110": {
+    "mva": 40,
+    "uk": 0.105
+  },
+  "unit_cost_yuan_kw": 9600,
+  "station_cost_wan": 13000,
+  "mv_out_220": false,
+  "room_kva": 800,
+  "box_kva": 630
+}

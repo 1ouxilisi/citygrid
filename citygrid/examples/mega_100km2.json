@@ -1,0 +1,55 @@
+{
+  "name": "某超大城市中央活力区",
+  "area_km2": 100,
+  "width_km": 10,
+  "height_km": 10,
+  "population_wan": 580,
+  "districts": [
+    {
+      "name": "中央商务区",
+      "area_km2": 18,
+      "density": 115,
+      "type": "com"
+    },
+    {
+      "name": "高密度居住区",
+      "area_km2": 42,
+      "density": 58,
+      "type": "res"
+    },
+    {
+      "name": "综合功能区",
+      "area_km2": 25,
+      "density": 65,
+      "type": "mix"
+    },
+    {
+      "name": "科创产业区",
+      "area_km2": 15,
+      "density": 48,
+      "type": "ind"
+    }
+  ],
+  "simultaneity": 0.94,
+  "system_fault_mva": 6000,
+  "system_fault_mva_500": 40000,
+  "transformer_500": {
+    "mva": 1000,
+    "n_per": 2
+  },
+  "transformer_220": {
+    "mva": 240,
+    "uk_hm": 0.14,
+    "uk_hl": 0.36,
+    "n_per": 3
+  },
+  "transformer_110": {
+    "mva": 50,
+    "uk": 0.105
+  },
+  "mv_out_220": false,
+  "room_kva": 800,
+  "box_kva": 630,
+  "unit_cost_yuan_kw": 9500,
+  "station_cost_wan": 28000
+}

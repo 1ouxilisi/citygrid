@@ -1,0 +1,46 @@
+{
+  "name": "新城 220kV 改 2×240MVA 站型",
+  "area_km2": 60,
+  "width_km": 12,
+  "height_km": 5,
+  "districts": [
+    {
+      "name": "西部居住区",
+      "area_km2": 22,
+      "density": 4.8,
+      "type": "res"
+    },
+    {
+      "name": "中部商业区",
+      "area_km2": 20,
+      "density": 7.2,
+      "type": "com"
+    },
+    {
+      "name": "东部产业区",
+      "area_km2": 18,
+      "density": 7.0,
+      "type": "ind"
+    }
+  ],
+  "simultaneity": 0.85,
+  "system_fault_mva": 8000,
+  "line_km_220": 28,
+  "transformer_220": {
+    "mva": 240,
+    "uk_hm": 0.14,
+    "uk_hl": 0.36,
+    "n_per": 2
+  },
+  "transformer_110": {
+    "mva": 50,
+    "uk": 0.105
+  },
+  "unit_cost_yuan_kw": 9073,
+  "mv_out_220": false,
+  "room_kva": 800,
+  "box_kva": 630,
+  "transformer_220_wan_per_mva": 25.0,
+  "transformer_220_bay_wan": 800.0,
+  "unit_cost_line_yuan_kw": 5941
+}

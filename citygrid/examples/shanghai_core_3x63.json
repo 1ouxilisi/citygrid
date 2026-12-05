@@ -1,0 +1,39 @@
+{
+  "name": "上海核心五区（110kV 3×63MVA 站型）",
+  "scope": "metro",
+  "area_km2": 119.84,
+  "width_km": 11.0,
+  "height_km": 10.9,
+  "population_wan": 400,
+  "districts": [
+    {
+      "name": "核心五区",
+      "area_km2": 119.84,
+      "density": 26.38,
+      "type": "com"
+    }
+  ],
+  "simultaneity": 1.0,
+  "sub35": true,
+  "transformer_220": {
+    "mva": 300,
+    "uk_hm": 0.14,
+    "uk_hl": 0.34,
+    "n_per": 2
+  },
+  "r220_target": 2.77,
+  "t220_mix_types": [
+    600,
+    720
+  ],
+  "transformer_110": {
+    "mva": 63,
+    "uk": 0.105,
+    "n_per": 3
+  },
+  "transformer_35": {
+    "mva": 31.5,
+    "n_per": 2
+  },
+  "mv_out_220": false
+}
