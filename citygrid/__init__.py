@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """citygrid — 城市电网方案参数化生成器。"""
-__version__ = "2.44.0"
+__version__ = "2.45.0"
 
 from .gen import City
 from .dist import plan as dist_plan
