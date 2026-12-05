@@ -381,8 +381,8 @@ def cmd_landing(a):
     u = s["up"]
     print(f"方案 {c.c.get('name','')}　负荷 {c.load:.2f}MW")
     print(f"\n升档后容载比 {s['r']:.3f}（合规），主变代价 {s['trafo_low']:,.0f}~{s['trafo_high']:,.0f} 万")
-    print(f"10kV 侧单台短路 {u['before']:.2f} kA（{u["cab_before"]:.1f}kA 柜）"
-          f" → {u['after']:.2f} kA（需 {u["cab_after"]:.1f}kA 柜），涨 {u['rise_pct']:.1f}%")
+    print(f"10kV 侧单台短路 {u['before']:.2f} kA（{u['cab_before']:.1f}kA 柜）"
+          f" → {u['after']:.2f} kA（需 {u['cab_after']:.1f}kA 柜），涨 {u['rise_pct']:.1f}%")
     print(f"该站 {u['cells']} 面 10kV 柜提级，+{u['extra']:,.0f} 万")
     print(f"\n总结算 {s['total_low']:,.0f}~{s['total_high']:,.0f} 万；比第 7 座省 {s['save_vs_7']:,.0f} 万")
     print(f"超 25kA 柜：{'是' if u['over25'] else '否'}　220kV 那处 r={s['r220']:.2f} 仍无解")

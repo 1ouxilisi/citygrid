@@ -4,6 +4,7 @@
 坐标: 模型空间使用真实毫米(1:1)，文字高度/线宽统一用"图纸毫米"描述。
 """
 import math
+import os
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -12,18 +13,35 @@ from matplotlib.patches import Polygon as MPoly, Rectangle as MRect
 import ezdxf
 from ezdxf.enums import TextEntityAlignment
 
-FONT_PATH = "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc"
+FONT_CANDIDATES = [
+    "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
+    "/usr/share/fonts/truetype/noto/NotoSansCJK-Regular.ttc",
+    "/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc",
+    "/usr/share/fonts/truetype/arphic/uming.ttc",
+    "C:/Windows/Fonts/msyh.ttc",
+    "C:/Windows/Fonts/simhei.ttf",
+    "/System/Library/Fonts/PingFang.ttc",
+]
+FONT_FAMILY = ["Noto Sans CJK SC", "Microsoft YaHei", "SimHei",
+               "WenQuanYi Zen Hei", "PingFang SC", "DejaVu Sans"]
 _FONT = None
 
 
 def font_prop():
+    """找一个能显示中文的字体：先按已知路径找，找不到再退回族名，都不行就 DejaVu。"""
     global _FONT
     if _FONT is None:
-        try:
-            fm.fontManager.addfont(FONT_PATH)
-            _FONT = fm.FontProperties(fname=FONT_PATH)
-        except Exception:
-            _FONT = fm.FontProperties(family="sans-serif")
+        for p in FONT_CANDIDATES:
+            if not os.path.exists(p):
+                continue
+            try:
+                fm.fontManager.addfont(p)
+                _FONT = fm.FontProperties(fname=p)
+                break
+            except Exception:
+                _FONT = None
+        if _FONT is None:
+            _FONT = fm.FontProperties(family=FONT_FAMILY)
     return _FONT
 
 
