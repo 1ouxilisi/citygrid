@@ -350,7 +350,7 @@ def _sheet(wb, city, title=None):
     from openpyxl.worksheet.properties import PageSetupProperties
     ws.sheet_properties.pageSetUpPr = PageSetupProperties(fitToPage=True)
     ws.page_setup.fitToWidth = 1
-    ws.page_setup.fitToHeight = 1          # 一页装下：18 条 + 披露 + 签认栏
+    ws.page_setup.fitToHeight = 1          # 一页装下：19 条 + 披露 + 签认栏
     return ws
 
 

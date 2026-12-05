@@ -58,7 +58,7 @@ python -m citygrid build -c citygrid/examples/shanghai_shibei.json -o out
 
 ## 规范校核
 
-内置 18 条规则（`R01a`~`R18`），覆盖容载比、负荷密度、短路开断、供电半径、单位投资、单站造价、配变容量，每条带上限下限与条文出处：
+内置 19 条规则（`R01a`~`R19`），覆盖容载比、负荷密度、短路开断、供电半径、单位投资、单站造价、配变容量，每条带上限下限与条文出处：
 
 - 220kV 容载比 1.5~2.0（`GB/T 50293—2014`）
 - 110kV 容载比 1.9~2.1（35~110kV 档 7%~12%）
@@ -82,7 +82,7 @@ R04  220kV 母线短路 75.3 kA  ≤40      ✗
 ```bash
 pip install pytest
 python -m pytest citygrid/tests -q
-# 217 passed
+# 220 passed
 ```
 
 31 个测试文件覆盖计算层（负荷、布点、短路、可靠性、投资）与校验层（规则、八关）。测试锁的是数字，不是「能跑」。
@@ -105,7 +105,7 @@ citygrid/
 ├── gen.py            # City：负荷、站数、容量、投资的主流程
 ├── dist.py           # 10kV 配网：出线、无功、接地、终端
 ├── siting.py         # 站址布点与供电半径
-├── check.py          # 18 条规范校核
+├── check.py          # 19 条规范校核
 ├── gates.py          # 八关联合校核
 ├── reliability.py    # 可靠性指标与提升措施边际收益
 ├── prot.py           # 保护定值参数化
@@ -114,7 +114,7 @@ citygrid/
 ├── cli.py            # 18 个子命令
 ├── rules.json        # 规则限值
 ├── examples/         # 18 个算例
-└── tests/            # 217 项测试
+└── tests/            # 220 项测试
 ```
 
 ## 已知边界
@@ -135,7 +135,7 @@ citygrid/
 ## 修改它
 
 ```bash
-python -m pytest citygrid/tests -q      # 改完先跑测试，217 项约 7 秒
+python -m pytest citygrid/tests -q      # 改完先跑测试，220 项约 7 秒
 python -m citygrid build -c citygrid/examples/newtown_60km2.json -o out   # 再出一遍图看版式
 ```
 
@@ -145,7 +145,7 @@ python -m citygrid build -c citygrid/examples/newtown_60km2.json -o out   # 再�
 
 首个提交就是 103 个文件的快照，不是按天长出来的。工具先在本地写通，写完才想起来建仓库，所以 git 历史里没有"怎么走到这一步"，只有"走到了"。
 
-这说明一件事：**光看 commit 判断不出这堆代码可不可信**。能判断的只有测试和实跑——217 项测试、四个尺度的算例、三次真机实测、CI 三个版本。代码可以怀疑，跑一遍就不用怀疑。
+这说明一件事：**光看 commit 判断不出这堆代码可不可信**。能判断的只有测试和实跑——220 项测试、四个尺度的算例、三次真机实测、CI 三个版本。代码可以怀疑，跑一遍就不用怀疑。
 
 也正是因为这个，CI 第一次跑就抓出了两个真 bug：一个 f-string 语法只有 3.12 认，另一个字体回退在新版 matplotlib 会抛异常。写了"支持 3.9+"却从没在 3.9 上跑过，这种话只有机器能替我拆穿。
 

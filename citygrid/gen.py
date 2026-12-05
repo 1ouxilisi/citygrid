@@ -173,6 +173,9 @@ class City:
         self.n110_built = self.c.get("n110_built", self.n110)
         # 容载比按网供负荷核算（规范口径），站数按用户侧负荷选（已含 r_target 裕度）
         self.r110 = self.cap110 / (self.load110 / (1.0 - self.p_loss) if self.p_loss else self.load110)
+        # 110kV 站级 N-1：掉一座站后剩余容量 / 110kV 层负荷（MVA，PF 取 0.95）
+        self.station_cap110 = self.t110.get("n_per", 2) * self.t110["mva"]
+        self.r110_n1s = (self.cap110 - self.station_cap110) / (self.load110 / 0.95)
         # 35kV 层（仅在 sub35 时存在）：承接 110kV 以下的全部负荷
         if self.sub35:
             self.n35 = max(2, math.ceil(self.load110 / self.mw_per_35))
