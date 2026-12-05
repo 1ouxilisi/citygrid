@@ -33,7 +33,12 @@ def check(city, n110=None):
     ):
         if not n or not mva:
             continue
-        cap_station = mva * n_per                      # 单站额定容量 MVA
+        # 220kV 若有显式站型配比（mix），单站容量与台数按最大站型取，不能用默认 2 台
+        if lvl == "220" and getattr(city, "cap_station_max", None):
+            cap_station = city.cap_station_max
+            n_per = int(round(city.units_max_station))
+        else:
+            cap_station = mva * n_per                  # 单站额定容量 MVA
         load_station = load / PF / n                   # 单站承担负荷 MVA
         s = {"n": n, "mva": mva, "n_per": n_per, "cap_station": cap_station,
              "load_station": load_station}
@@ -42,8 +47,11 @@ def check(city, n110=None):
         rest_tr = mva * (n_per - 1)
         s["tr"] = _judge(load_station, rest_tr)
 
-        # 站 N-1：剩 n-1 座带全网负荷
-        rest_st = cap_station * (n - 1)
+        # 站 N-1：剩 n-1 座带全网负荷（220kV 用总容量减最大单站，mix 站型下才准）
+        if lvl == "220" and getattr(city, "cap220", None):
+            rest_st = city.cap220 - cap_station
+        else:
+            rest_st = cap_station * (n - 1)
         s["station"] = _judge(load / PF, rest_st)
         out[lvl] = s
     return out

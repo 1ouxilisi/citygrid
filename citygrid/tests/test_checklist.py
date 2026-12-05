@@ -20,7 +20,7 @@ class TestRows(unittest.TestCase):
     def test_shape(self):
         c = load("newtown_60km2.json")
         R = rows(c)
-        self.assertEqual(len(R), 17)
+        self.assertEqual(len(R), 18)
         for r in R:
             self.assertEqual(len(r), 7)
             self.assertTrue(isinstance(r[0], str) and r[0].startswith("R"))
@@ -63,7 +63,7 @@ class TestJson(unittest.TestCase):
             p = os.path.join(d, "sc.json")
             to_json(c, p)
             data = json.load(open(p, encoding="utf-8"))
-        self.assertEqual(len(data["校核"]), 17)
+        self.assertEqual(len(data["校核"]), 18)
         self.assertEqual(len(data["偏差披露"]), 3)
         self.assertEqual(set(data["校核"][0]), {"编号", "条目", "依据", "限值", "本方案", "结论", "处置"})
         self.assertGreater(data["负荷_MW"], 300)
@@ -87,9 +87,9 @@ class TestXlsx(unittest.TestCase):
             ws = wb.active
             self.assertEqual(len(wb.sheetnames), 1)
             self.assertIn("自检表", ws["A1"].value)
-            # 表头 + 17 行
+            # 表头 + 18 行
             self.assertEqual(ws.cell(row=4, column=1).value, "编号")
-            self.assertEqual(ws.cell(row=21, column=1).value, "R17")
+            self.assertEqual(ws.cell(row=22, column=1).value, "R18")
 
     def test_book_sheets(self):
         from openpyxl import load_workbook

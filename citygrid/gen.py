@@ -146,6 +146,16 @@ class City:
             self.t220_mix = {_ts[-1]: _k, _ts[0]: _n - _k} if _k else {_ts[0]: _n}
         else:
             self.cap220 = self.n220 * np_ * cap1
+        # 每站容量与实际台数：mix 站型下各站不同，N-1 校核必须按实际取，不能用均值
+        if self.t220_mix:
+            self.station_caps = [float(k) for k, v in self.t220_mix.items()
+                                 for _ in range(int(v))]
+        else:
+            self.station_caps = [float(np_ * cap1)] * int(self.n220)
+        self.cap_station_max = max(self.station_caps)
+        self.units_max_station = self.cap_station_max / cap1
+        # 站级 N-1 备用率：掉最大一座站后剩余容量 / 全网负荷（MVA，PF 取 0.95）
+        self.r220_n1s = (self.cap220 - self.cap_station_max) / (self.load / 0.95)
         self.r220 = self.cap220 / self.load_grid
         # 110kV 承荷比例：220kV 站若直供 10kV，110kV 只承担 85%；否则承担全部
         # 2.38.0 起支持显式配置 share_110（用于特大城市 220kV 直降 35kV 的场景）
