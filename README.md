@@ -126,6 +126,15 @@ citygrid/
 
 *负荷 ±8%、站型加权抽样 1000 万次。三座峰的中心 1.51 / 2.01 / 3.02 正是三档站型的确定性结果——换档就跳 0.5，不是负荷在抖。*
 
+## 修改它
+
+```bash
+python -m pytest citygrid/tests -q      # 改完先跑测试，214 项约 7 秒
+python -m citygrid build -c citygrid/examples/newtown_60km2.json -o out   # 再出一遍图看版式
+```
+
+规则限值在 `citygrid/rules.json`，改限值不用碰代码。新增算例只需在 `examples/` 放一个 JSON，字段参照 `newtown_60km2.json`。
+
 ## 许可
 
 MIT，见 `LICENSE`。
