@@ -1,0 +1,23 @@
+{
+  "name": "昆明呈贡新区",
+  "area_km2": 72,
+  "width_km": 14,
+  "height_km": 6,
+  "districts": [
+    {"name": "行政商务核心区", "area_km2": 16, "density": 11.0, "type": "com"},
+    {"name": "大学城片区", "area_km2": 18, "density": 9.0, "type": "com"},
+    {"name": "西部居住片区", "area_km2": 24, "density": 6.0, "type": "res"},
+    {"name": "信息产业园区", "area_km2": 14, "density": 13.0, "type": "ind"}
+  ],
+  "simultaneity": 0.85,
+  "system_fault_mva": 9000,
+  "line_km_220": 30,
+  "transformer_220": {"mva": 180, "uk_hm": 0.14, "uk_hl": 0.36},
+  "transformer_110": {"mva": 50, "uk": 0.105},
+  "unit_cost_yuan_kw": 8800,
+  "mv_out_220": false,
+  "room_kva": 800,
+  "box_kva": 630,
+  "unit_cost_line_yuan_kw": 5700,
+  "n110_built": 4
+}

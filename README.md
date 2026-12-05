@@ -43,13 +43,14 @@ python -m citygrid build -c citygrid/examples/shanghai_shibei.json -o out
 | `split35` | 110kV 容量不够时，比较「升主变 / 加站 / 掺 35kV」三条路 |
 | `zrel` | 可靠性提升措施的边际收益排序 |
 
-## 三个尺度，同一份代码
+## 四个尺度，同一份代码
 
 | 算例 | 面积 | 峰值负荷 | 220kV | 110kV | 说明 |
 |---|---|---|---|---|---|
 | `newtown_60km2` | 60 km² | 320 MW | 2 座 | 6 座 | 新建城区，三阶段 2026—2035 |
 | `town_25km2` | 25 km² | 118 MW | 1 座 | 3 座 | 县域 |
 | `shanghai_shibei` | 390 km² | 5,719 MW | 24 座 | 43 座 | 超大城市，10kV 954 回 |
+| `chenggong_72km2` | 72 km² | 564 MW | 2~5 座 | 12 座 | 昆明呈贡，同一份负荷比三套站型 |
 
 换城市只需换一个 JSON。上海算例的参数（24 座、43 座、954 回）是从公开容量与出线数反推的，明确标注了反推口径，可被证伪。
 
@@ -110,7 +111,7 @@ citygrid/
 ├── drawlib.py        # 图纸绘制
 ├── cli.py            # 18 个子命令
 ├── rules.json        # 规则限值
-├── examples/         # 17 个算例
+├── examples/         # 18 个算例
 └── tests/            # 214 项测试
 ```
 
