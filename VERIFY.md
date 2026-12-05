@@ -1,0 +1,116 @@
+# Verify this in three minutes
+
+Five checks. Each one either reproduces a number or exposes a lie. If any of them fails
+on your machine, that is more useful to me than a compliment — please open an issue.
+
+你不需要信任这份 README。照着跑，跑完再判断。
+
+---
+
+## 0 · Setup
+
+```bash
+git clone https://github.com/1ouxilisi/citygrid
+cd citygrid
+pip install -e . pytest
+```
+
+Python 3.9 / 3.11 / 3.12 are what CI runs. Anything older will fail on the f-strings.
+
+---
+
+## 1 · The test suite (about 8 s)
+
+```bash
+python3 -m pytest -q
+```
+
+**Expect:** `233 passed`
+
+**If it fails:** the "233 tests" claim on the front page is false. Tell me. This is the
+single most load-bearing number in the whole project, so it is the first thing to break
+on purpose.
+
+---
+
+## 2 · The IEC 60909 module (about 1 s)
+
+```bash
+python3 -m citygrid sc -i citygrid/examples/iec60909_10kv.json
+```
+
+**Expect exactly:**
+
+```
+Zk   = 0.05619 + j0.15881 Ω　|Zk| = 0.16846 Ω
+R/X  = 0.354
+Ik'' = 37.70 kA
+ip   = 72.5 kA　(κ = 1.359)
+```
+
+---
+
+## 3 · Same number, by hand
+
+Do this one yourself. It takes longer than reading it, which is the point.
+
+| Step | Formula | Value |
+|---|---|---|
+| Grid, at 110 kV | `Z_Q = c·Un²/Ssc = 1.1·110²/5000` | 2.662 Ω |
+| Referred to 10 kV | `× (10/110)²` | 0.00219 + j0.02189 Ω |
+| One transformer | `Z_T = 0.105·10²/50` ; `R_T = 0.2·10²/50²` | 0.00800 + j0.20985 Ω |
+| Two in parallel | `Z_T / 2` | 0.00400 + j0.10492 Ω |
+| Cable path | `(0.125 + j0.080)·1.2/3` | 0.0500 + j0.0320 Ω |
+| **Total** | sum | **0.05619 + j0.15881 Ω**, \|Z\| = 0.16846 |
+| **Ik″** | `1.1·10 / (√3·0.16846)` | **37.70 kA** |
+| κ | `1.02 + 0.98·e^(−3·0.3538)` | 1.359 |
+| **ip** | `1.359·√2·37.70` | **72.5 kA** |
+
+If your calculator disagrees with any row, my sheet is wrong and the module is wrong with
+it. That is a real finding, not a nitpick.
+
+---
+
+## 4 · The urban grid example (about 1 s)
+
+```bash
+python3 -m citygrid check -c citygrid/examples/shanghai_shibei.json
+```
+
+**Expect the first line:**
+
+```
+上海市北供电区（urban）：负荷 5719.0MW，220kV 24 座，110kV 43 座，10kV 954 回
+```
+
+and then 19 rule lines, of which 8 fail. The failures are the interesting part: 220 kV
+capacity ratio 2.01 against a 1.7–2.0 band, 10 kV busbar 32.28 kA against a 25 kA limit.
+A tool that reports everything green on a 5,719 MW district is lying to you.
+
+---
+
+## 5 · Cross-check one drawing against the report
+
+Open `docs/screenshots/G-01-地理接线.png` (or any A2 sheet in the delivered package) and
+count the 220 kV substations. Then compare with the 24 in check 4. If the drawing shows a
+station the report does not count, the whole "deliverables cannot disagree" claim collapses.
+
+---
+
+## What you cannot verify — and I would rather say it
+
+The Shanghai figures are **reconstructed from public planning data**, not taken from a
+commissioned design. You can verify that they are internally consistent, that the rules
+fire correctly, and that the arithmetic reproduces. You cannot verify that they are
+"real", because they are not a deliverable of any specific project.
+
+That is written in the README's 已知边界 §4 as well, in Chinese, where a Chinese reader
+would look for it. It would be easier to leave it out. It is the one line that decides
+whether the rest of this is worth reading.
+
+---
+
+## If you find something
+
+Open an issue with the command, the output you got, and the output you expected. A
+disagreement about a coefficient is worth more to me than a star.
