@@ -27,7 +27,7 @@ class TestMC(unittest.TestCase):
             self.assertLessEqual(q[a], q[b], f"P{a} 应不大于 P{b}")
 
     def test_probability_bounds(self):
-        for t, v in self.r["p_gt"].items():
+        for _t, v in self.r["p_gt"].items():
             self.assertGreaterEqual(v, 0.0)
             self.assertLessEqual(v, 1.0)
         pg = self.r["p_gt"]

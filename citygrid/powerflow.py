@@ -76,7 +76,6 @@ def network_loss(city, feeder_kw=None):
 
     # 中压线路
     if feeder_kw is None:
-        L = city.n10 * 2 * city.radius10
         feeder_kw = feeder_flow(city.load / max(1, city.n10), city.radius10,
                                 n_seg=max(3, int(city.radius10 * 4)))
     loss_mv = feeder_kw["loss_pct"] / 100 * city.load

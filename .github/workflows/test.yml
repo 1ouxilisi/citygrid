@@ -37,3 +37,16 @@ jobs:
 
       - name: Smoke build
         run: python -m citygrid build -c citygrid/examples/newtown_60km2.json -o out
+
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # 只查真 bug 类规则（F/E9/B），风格类不查
+      - name: Ruff
+        run: pip install -q ruff && ruff check citygrid

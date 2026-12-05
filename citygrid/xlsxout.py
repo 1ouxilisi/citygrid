@@ -18,7 +18,6 @@ SHARES = [("220kV 变电站", 0.1520), ("220kV 线路", 0.1276), ("110kV 变电�
 
 def _sheet(wb, title, header, rows, widths, note=None):
     ws = wb.create_sheet(title)
-    n = len(header)
     for j, h in enumerate(header, 1):
         c = ws.cell(row=1, column=j, value=h)
         c.font = Font(bold=True, color="FFFFFF", size=10)

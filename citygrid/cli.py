@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """citygrid 命令行入口。"""
-import argparse, json, os, sys, shutil
+import argparse, json, os, sys
 
 from .gen import (City, draw_geo, draw_sld, draw_sld110, draw_sect, draw_room, draw_prot, report)
 from . import check as ck

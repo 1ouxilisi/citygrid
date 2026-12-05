@@ -9,7 +9,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib import font_manager as fm
-from matplotlib.patches import Polygon as MPoly, Rectangle as MRect
+from matplotlib.patches import Polygon as MPoly
 import ezdxf
 from ezdxf.enums import TextEntityAlignment
 

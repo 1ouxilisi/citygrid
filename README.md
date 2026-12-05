@@ -1,6 +1,7 @@
 # citygrid
 
 [![tests](https://github.com/1ouxilisi/citygrid/actions/workflows/test.yml/badge.svg)](https://github.com/1ouxilisi/citygrid/actions/workflows/test.yml)
+[![ruff](https://img.shields.io/badge/lint-ruff-261230)](https://github.com/1ouxilisi/citygrid/actions/workflows/test.yml)
 
 **一组城市参数，从变电站算到配变终端。**
 

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "citygrid"
-version = "2.45.0"
+version = "2.45.1"
 description = "城市电网方案参数化生成器：从站数到配网终端的全套配置"
 readme = "README.md"
 requires-python = ">=3.9"
@@ -26,3 +26,12 @@ include-package-data = true
 
 [tool.setuptools.package-data]
 citygrid = ["rules.json", "examples/*.json"]
+
+[tool.ruff]
+line-length = 130
+target-version = "py39"
+
+[tool.ruff.lint]
+# 只开真 bug 类：未定义名（E9）、未用导入/变量/可疑写法（F、B）。
+# 风格类（import 排序、pyupgrade、simplify）不开——为改而改只会让 diff 变脏。
+select = ["F", "E9", "B"]

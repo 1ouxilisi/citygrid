@@ -136,7 +136,6 @@ def channel(city, n110=None):
     每回可再送 = 单回额定 × 1.3 − 该回当前负荷（允许短时过载，与容量层同口径）。
     """
     n = n110 or getattr(city, "n110", 0)
-    f_n = getattr(city, "feeder_n", 0) or 0
     ring = getattr(city, "ring_feeder_n", 0) or 0
     per_mw = getattr(city, "feeder_mw", 0) or 0
     rate = getattr(city, "feeder_rate", 0) or 0

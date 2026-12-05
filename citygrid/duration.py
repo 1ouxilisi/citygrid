@@ -21,7 +21,7 @@ from __future__ import annotations
 
 from . import econcurve as _ec
 from . import lcc as _lcc
-from .zrel import ZONE_NAME, _zones
+from .zrel import _zones
 
 # 时长—损失曲线：(单次停电分钟, 等效停电小时)。末段之外按最后一段斜率外推。
 CURVES = {
@@ -77,7 +77,7 @@ def compare(city, profiles=None, voell_by_type=None, curves=None, **kw):
     loads["ind"] = max(0.0, loads.get("ind", 0.0) - dc_mw)
     loads["dc"] = dc_mw
 
-    rows, out = [], []
+    out = []
     for name, prof in (profiles or PROFILES):
         rec = {"name": name, "saidi": saidi(prof), "kinds": {}, "c_year": 0.0,
                "tail4h": tail(prof, 240.0), "n_year": sum(n for _, n in prof)}

@@ -216,7 +216,7 @@ def ceiling(city, **kw):
     base = _ec.point(city, 52.0, 0, voell=v, rate=p["rate"], years=p["years"],
                      tmax=p["tmax"], build_rate=p["build_rate"])
     rows = []
-    for name, saidi, d_inv, note in _levels(city):
+    for name, saidi, d_inv, _note in _levels(city):
         if d_inv <= 0:
             continue
         r = _ec.point(city, saidi, d_inv * _scale(city), voell=v, rate=p["rate"], years=p["years"],

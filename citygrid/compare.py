@@ -89,7 +89,6 @@ def summary(rows):
     out = []
     r220 = get("220kV 容载比")
     if r220 and r220["delta"] is not None:
-        a_ok = "合格" in r220["judge"] or r220["judge"] == ""
         out.append(f'220kV 容载比 {r220["a"]} → {r220["b"]}'
                    f'（{"进" if r220["delta"] > 0 else "退"} {abs(r220["delta"]):.2f}）')
     inv = get("静态投资")

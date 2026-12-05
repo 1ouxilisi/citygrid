@@ -75,7 +75,6 @@ class TestRoutes(unittest.TestCase):
     def test_cost_per_mva(self):
         """35kV 站单位造价高于 110kV 站"""
         c35 = S.C35 / (S.N35_PER * S.M35)
-        self.b.st_cost_110
         c110 = self.b.st_cost_110 / (3 * 50.0)
         self.assertGreater(c35, c110)
 

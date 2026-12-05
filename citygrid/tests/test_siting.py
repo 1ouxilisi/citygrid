@@ -1,7 +1,6 @@
 # -*- coding: utf-8 -*-
 """2.31.0 站址：2 座 220kV 是不是几何唯一解"""
 import json
-import math
 import os
 import unittest
 

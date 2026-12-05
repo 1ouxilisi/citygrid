@@ -9,7 +9,6 @@
 
 元件参数取国内城市配网统计中值，见 PARAM 表。
 """
-import math
 
 # 元件故障率（次/年）与修复时间（h）
 PARAM = {
@@ -128,7 +127,6 @@ class Reliability:
     # ---- 分级保障率 ----
     def grade_avail(self):
         """各级负荷在 N-1 与元件故障下的可用率"""
-        c = self.city
         p_out = self.saidi / 8760                    # 市电不可用率
         # 一级：双电源，单路故障可切换，两路同时故障概率为 p^2（近似）
         # 双电源来自同一 220kV 站不同母线段，存在共因故障，取共因系数 0.1
@@ -168,7 +166,7 @@ class Reliability:
     def target_row(self):
         """与目标值对比"""
         rows = []
-        for nm, (saidi, saifi, asai) in TARGET.items():
+        for nm, (saidi, saifi, _asai) in TARGET.items():
             ok_s = self.saidi <= saidi
             ok_f = self.saifi <= saifi
             rows.append([nm, f'{saidi:.1f}', f'{self.saidi:.2f}',

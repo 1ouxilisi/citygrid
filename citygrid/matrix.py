@@ -57,7 +57,6 @@ def write_xlsx(cases, rules, mat, path):
     ws = wb.active
     ws.title = "规则符合性矩阵"
 
-    n_case = len(cases)
     # 表头两行：第 1 行规则编号，第 2 行规则名（合并两行做行高）
     ws["A1"] = "算例"
     ws["A1"].font = Font(bold=True, color="FFFFFF", size=10)
@@ -136,7 +135,7 @@ def write_xlsx(cases, rules, mat, path):
     rr += 1
     ws.cell(row=rr, column=1, value="按规则：通过 / 总算例").font = Font(bold=True, size=9)
     rr += 1
-    for j, (rid, item, _lim) in enumerate(rules, start=2):
+    for j, (rid, _item, _lim) in enumerate(rules, start=2):
         good = sum(1 for name, _e in cases if mat[name] and mat[name].get(rid, (False,))[0])
         tot = sum(1 for name, _e in cases if mat[name] and rid in mat[name])
         c = ws.cell(row=rr, column=j, value=f"{good}/{tot}")

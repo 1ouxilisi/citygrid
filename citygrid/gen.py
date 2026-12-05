@@ -274,7 +274,7 @@ class City:
 
     def dist_layer(self):
         """把 dist() 的关键结果平铺为属性，便于规则引擎按 key 取值。"""
-        from .dist import MVA_PER_FEEDER, PF1
+        from .dist import PF1
         d = self.dist()
         self.d = d
         self.feeder_n = d["feeder_n"]
@@ -782,7 +782,6 @@ def draw_room(c, path):
                 rev_no="A", rev_date="2026-12-04", rev_desc="自动生成")
     T(s, 40, 398, "10kV 配电室平面布置图", 3.4, "left", c=1)
     T(s, 40, 387, "典型 2×800kVA 配电站   建筑面积 12m×8m   层高 4.5m", 1.5, "left", c=8)
-    K = 20.0
     X0, Y0 = 80, 180
     s.rect(X0, Y0, 240, 160, lw=0.9, color=1)
     # 高压柜

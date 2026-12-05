@@ -23,7 +23,6 @@ import json
 import math
 import os
 
-from . import econcurve as _ec
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SAMPLE_PATH = os.path.join(HERE, "..", "..", "真实样本", "samples.json")

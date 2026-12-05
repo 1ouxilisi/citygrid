@@ -215,7 +215,7 @@ def draw(city, path, scale_text="1:25000", stage="规划阶段"):
     S.line(TX, TY - 19, TX + 138, TY - 19, lw=0.35, color=9, layer=M)
     yy = TY - 29
     step = min(11.2, 170 / max(1, len(grid)))
-    for gid, typ, mw, nf, nopen, ngrp, c, r in grid:
+    for gid, typ, mw, nf, nopen, ngrp, _c, _r in grid:
         T(TX + 2, yy, gid, 2.3, al="left", c=7)
         T(TX + 26, yy, typ, 2.3, al="left", c=TYPE_C[typ])
         T(TX + 44, yy, f"{mw:.0f}", 2.3, al="left", c=7)
