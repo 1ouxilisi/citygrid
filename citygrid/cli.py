@@ -606,6 +606,36 @@ def cmd_selfcheck(a):
         print("自检表 ->", a.output)
 
 
+def cmd_sc(a):
+    """IEC 60909 短路电流（等效电压源法）。输入可以是 xlsx 或 json。2.46.0 新增。"""
+    from .iec60909 import solve, read_excel, load_network, write_excel, write_template
+
+    if a.template:
+        base = load_network(a.input) if a.input else None
+        write_template(a.template, base)
+        print("输入模板 ->", a.template)
+        print("在 Fault / Sources / Transformers / Cables 四个表里填数，再跑：")
+        print(f"  citygrid sc -i {a.template} -o result.xlsx")
+        return
+
+    if not a.input:
+        print("需要 -i 指定输入（xlsx 或 json），或用 --template 先导一张空白表")
+        return
+    net = read_excel(a.input) if a.input.lower().endswith((".xlsx", ".xlsm")) \
+        else load_network(a.input)
+    r = solve(net)
+
+    z = r["z_ohm"]
+    print(f'IEC 60909-0 短路电流　Un = {r["un_kv"]:g} kV　c = {r["c_max"]:g}')
+    print(f'Zk   = {z.real:.5f} + j{z.imag:.5f} Ω　|Zk| = {abs(z):.5f} Ω')
+    print(f'R/X  = {r["r_over_x"]:.3f}')
+    print(f"Ik'' = {r['ik_ka']:.2f} kA")
+    print(f'ip   = {r["ip_ka"]:.1f} kA　(κ = {r["kappa"]:.3f})')
+    if a.output:
+        write_excel(r, a.output)
+        print("结果 ->", a.output)
+
+
 def cmd_compare(a):
     """两套参数同负荷对比：站数 / 容载比 / 短路 / 投资。2.2.0 新增。"""
     import json as _json
@@ -791,6 +821,12 @@ def main(argv=None):
                    choices=["urban", "county", "metro"],
                    help="覆盖配置中的口径（不改文件）")
     p.set_defaults(fn=cmd_gridfig)
+
+    p = sub.add_parser("sc", help="IEC 60909 短路电流（xlsx 或 json 输入，xlsx 输出）")
+    p.add_argument("-i", "--input", default=None, help="网络参数：.xlsx 或 .json")
+    p.add_argument("-o", "--output", default=None, help="结果 xlsx 路径")
+    p.add_argument("--template", default=None, help="导出空白输入模板 xlsx（可配合 -i 预填算例）")
+    p.set_defaults(fn=cmd_sc)
 
     p = sub.add_parser("build", help="生成全部图纸、报告与清册")
     p.add_argument("-c", "--config", required=True)

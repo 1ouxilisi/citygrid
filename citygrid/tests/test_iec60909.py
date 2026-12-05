@@ -106,6 +106,40 @@ class TestFault(unittest.TestCase):
             sc.transformer_z(1.0, 50, 10, 99999)      # Pkr cannot exceed Z
 
 
+class TestExcel(unittest.TestCase):
+    """工程师不填 JSON。四个平表就是全部输入格式，必须能原样往返。"""
+
+    def setUp(self):
+        import tempfile
+        self.dir = tempfile.mkdtemp()
+        self.xlsx = os.path.join(self.dir, "net.xlsx")
+
+    def test_roundtrip_matches_json(self):
+        net = sc.load_network(_EX)
+        sc.write_template(self.xlsx, net)
+        back = sc.read_excel(self.xlsx)
+        a, b = sc.solve(net), sc.solve(back)
+        self.assertAlmostEqual(a["ik_ka"], b["ik_ka"], places=6)
+        self.assertEqual(len(back["transformers"]), 2)
+        self.assertEqual(len(back["cables"]), 1)
+
+    def test_blank_template_can_be_filled(self):
+        # 空模板导出 → 至少读到 Fault 表里的 Un 与 c
+        sc.write_template(self.xlsx)
+        with self.assertRaises(ValueError):          # 没有电源，算不出来
+            sc.read_excel(self.xlsx)
+
+    def test_write_result_workbook(self):
+        r = sc.solve(sc.load_network(_EX))
+        out = os.path.join(self.dir, "result.xlsx")
+        sc.write_excel(r, out)
+        from openpyxl import load_workbook
+        wb = load_workbook(out)
+        self.assertEqual(wb.sheetnames, ["Result", "Impedance"])
+        vals = {row[0]: row[2] for row in wb["Result"].iter_rows(values_only=True) if row and row[0]}
+        self.assertAlmostEqual(vals["Initial symmetrical current Ik''"], round(r["ik_ka"], 3), places=3)
+
+
 class TestExample(unittest.TestCase):
 
     def test_example_file_runs(self):
