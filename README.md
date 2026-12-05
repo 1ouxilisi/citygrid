@@ -1,5 +1,7 @@
 # citygrid
 
+[![tests](https://github.com/1ouxilisi/citygrid/actions/workflows/test.yml/badge.svg)](https://github.com/1ouxilisi/citygrid/actions/workflows/test.yml)
+
 **一组城市参数，从变电站算到配变终端。**
 
 给一个新区：用地面积、分区负荷密度、主变配置 → 出 220/110kV 站数与容量、10kV 回数、短路与容载比校核、投资估算，以及 6 张 A2 图纸。

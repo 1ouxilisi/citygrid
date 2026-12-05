@@ -1,0 +1,9 @@
+# 统一换行符，避免 Windows 上提交把整仓变成 CRLF
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.pdf binary
+*.zip binary
+*.ttc binary
+*.ttf binary
