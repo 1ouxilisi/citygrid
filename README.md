@@ -2,7 +2,9 @@
 
 **一组城市参数，从变电站算到配变终端。**
 
-城市电网规划方案的参数化生成器：输入用地面积、分区负荷密度、主变配置，输出 220kV/110kV 变电站布点、10kV 配网配置、短路与容载比校核、投资估算，以及 6 张 A2 图纸、1 份技术报告、1 份设备清册。
+给一个新区：用地面积、分区负荷密度、主变配置 → 出 220/110kV 站数与容量、10kV 回数、短路与容载比校核、投资估算，以及 6 张 A2 图纸。
+换城市只换一个 JSON。
+每条结论带条文出处；不合规就报偏差、给整改路径、算整改代价，不把不合格的数字藏起来。
 
 > Parametric generator for urban distribution network planning. Give it area, load density and transformer types; get substations, feeders, short-circuit checks, cost estimates and draw-ready sheets.
 
