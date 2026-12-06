@@ -3,7 +3,7 @@
 Five checks. Each one either reproduces a number or exposes a lie. If any of them fails
 on your machine, that is more useful to me than a compliment — please open an issue.
 
-你不需要信任这份 README。照着跑，跑完再判断。
+You do not have to trust this README. Run it, then judge.
 
 ---
 
@@ -92,13 +92,18 @@ it. That is a real finding, not a nitpick.
 python3 -m citygrid check -c citygrid/examples/shanghai_shibei.json
 ```
 
-**Expect the first line:**
+The CLI prints in Chinese (the rule set it checks against is Chinese). Read the numbers,
+not the words — the first line carries them in this order:
 
-```
-上海市北供电区（urban）：负荷 5719.0MW，220kV 24 座，110kV 43 座，10kV 954 回
-```
+| Field | Expect |
+|---|---|
+| district / type | `上海市北供电区（urban）` |
+| load | 5719.0 MW |
+| 220 kV substations | 24 |
+| 110 kV substations | 43 |
+| 10 kV feeders | 954 |
 
-and then 19 rule lines, of which 8 fail. The failures are the interesting part: 220 kV
+Then 19 rule lines, of which 8 fail. The failures are the interesting part: 220 kV
 capacity ratio 2.01 against a 1.7–2.0 band, 10 kV busbar 32.28 kA against a 25 kA limit.
 A tool that reports everything green on a 5,719 MW district is lying to you.
 
@@ -119,8 +124,7 @@ commissioned design. You can verify that they are internally consistent, that th
 fire correctly, and that the arithmetic reproduces. You cannot verify that they are
 "real", because they are not a deliverable of any specific project.
 
-That is written in the README's 已知边界 §4 as well, in Chinese, where a Chinese reader
-would look for it. It would be easier to leave it out. It is the one line that decides
+That is written in the README's 已知边界 §4 as well. It would be easier to leave it out. It is the one line that decides
 whether the rest of this is worth reading.
 
 ---
