@@ -7,6 +7,7 @@
 import math
 import os
 import sys
+import tempfile
 import unittest
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
@@ -149,9 +150,39 @@ class TestExcel(unittest.TestCase):
         sc.write_excel(r, out)
         from openpyxl import load_workbook
         wb = load_workbook(out)
-        self.assertEqual(wb.sheetnames, ["Result", "Impedance"])
+        self.assertEqual(wb.sheetnames, ["Result", "Impedance", "Meta"])
         vals = {row[0]: row[2] for row in wb["Result"].iter_rows(values_only=True) if row and row[0]}
         self.assertAlmostEqual(vals["Initial symmetrical current Ik''"], round(r["ik_ka"], 3), places=3)
+
+
+class TestTraceability(unittest.TestCase):
+
+    def setUp(self):
+        self.dir = tempfile.mkdtemp()
+
+    def test_meta_sheet_carries_version_and_boundaries(self):
+        r = sc.solve(sc.load_network(_EX))
+        out = os.path.join(self.dir, "meta.xlsx")
+        sc.write_excel(r, out)
+        from openpyxl import load_workbook
+        wb = load_workbook(out)
+        self.assertIn("Meta", wb.sheetnames)
+        blob = " ".join(str(c.value) for row in wb["Meta"].iter_rows()
+                        for c in row if c.value)
+        self.assertIn("IEC 60909-0", blob)
+        self.assertIn("K_T", blob)
+        self.assertIn("Ik''", blob)
+        self.assertIn("Not covered", blob)
+
+    def test_version_matches_pyproject(self):
+        import re
+        root = os.path.dirname(_ROOT)
+        with open(os.path.join(root, "pyproject.toml"), encoding="utf-8") as f:
+            txt = f.read()
+        m = re.search(r'^version = "([^"]+)"', txt, re.M)
+        self.assertIsNotNone(m)
+        pkg = importlib.import_module(_PKG)
+        self.assertEqual(m.group(1), pkg.__version__)
 
 
 class TestExample(unittest.TestCase):

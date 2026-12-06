@@ -170,7 +170,7 @@ def main():
     para(doc, "The 1.6 % step is the correction factor, not a defect. IEC 60909-0 §6.3.3 corrects "
               "the transformer impedance for the ratio between the equivalent source and the actual "
               "tap position; leaving it out overstates Z_T and understates Ik″. Both paths sit in "
-              "the test suite, so neither can drift without a red test. Fifteen tests guard this "
+              "the test suite, so neither can drift without a red test. Seventeen tests guard this "
               "module, including κ = 2.0 at R/X = 0 and κ = 1.02 at R/X → ∞.",
          size=8.6, color=GREY, before=4, after=2)
 
@@ -204,7 +204,7 @@ def main():
 
     para(doc, "Reproduce: edit citygrid/examples/iec60909_10kv.json, run "
               "python3 -m citygrid.tests.test_iec60909 -q, re-run this script. "
-              "Engine: citygrid 2.46.0 · IEC 60909-0:2016.",
+              "Engine: citygrid 2.46.1 · IEC 60909-0:2016.",
          size=7.6, color=GREY, before=8)
 
     out = os.path.join(HERE, "IEC60909-Worked-Example.docx")

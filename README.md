@@ -5,19 +5,22 @@
 
 > **三分钟独立验证**：[VERIFY.md](VERIFY.md) —— 五条命令，每条给出预期输出；算错处会自己暴露。
 > [![verify](https://img.shields.io/badge/verify-5%20commands-1F3864)](VERIFY.md)
+>
+> **要商用，看这两份**：[COMMERCIAL.md](COMMERCIAL.md) —— 范围、验收前置、责任上限、30 天保修，一页可直接进合同
+> · [QC.md](QC.md) —— 每次交付前必须过的 17 项检查，一项不过就不发
 
 **工程规则，写成软件。**
 
 工程规则平时散在三处：标准条文里、一堆 Excel 里、和某个老工程师的脑子里。第一种要人读，第二种改一个参数全链重做，第三种人一走就没了。这个项目把它们搬到第四处——代码：
 
-19 条规则各带条文号与限值　·　8 项交叉校核（容载比 / 短路 / N-1 / 通道 / 电压 / 无功 / 保护）　·　235 项测试　·　4 个真实区域跑通
+19 条规则各带条文号与限值　·　8 项交叉校核（容载比 / 短路 / N-1 / 通道 / 电压 / 无功 / 保护）　·　237 项测试　·　4 个真实区域跑通
 
 给一个新区：用地面积、分区负荷密度、主变配置 → 出 220/110kV 站数与容量、10kV 回数、短路与容载比校核、投资估算，以及 6 张 A2 图纸。换城市只换一个 JSON。
 每条结论带条文出处；不合规就报偏差、给整改路径、算整改代价，不把不合格的数字藏起来。
 
 城市电网只是被选中的例子，不是题目本身——规则外置成 JSON，换标准、换场景只改配置。
 
-> Engineering rules, written as software. 19 rule clauses with their source article, 8 cross-checks, 235 tests, four real districts. Give it area, load density and transformer types; get substations, feeders, a compliance table, cost estimates and draw-ready sheets. The grid is the example, not the point.
+> Engineering rules, written as software. 19 rule clauses with their source article, 8 cross-checks, 237 tests, four real districts. Give it area, load density and transformer types; get substations, feeders, a compliance table, cost estimates and draw-ready sheets. The grid is the example, not the point.
 
 ## 第二套规则：IEC 60909
 
@@ -29,7 +32,7 @@ citygrid sc --template net.xlsx                 # 导一张空白输入表，四
 citygrid sc -i net.xlsx -o result.xlsx          # 出结果表：汇总 + 逐元件阻抗
 citygrid sc -i examples/iec60909_10kv.json      # 也可以直接吃 json
 python3 citygrid/examples/make_sc_report.py     # 生成一页 A4 的算例报告
-python3 -m pytest citygrid/tests/test_iec60909.py -q   # 15 项测试
+python3 -m pytest citygrid/tests/test_iec60909.py -q   # 17 项测试
 ```
 
 输入是四张平表（Fault / Sources / Transformers / Cables），不是嵌套 JSON——工程师填 Excel，不填配置文件。
@@ -114,7 +117,7 @@ R04  220kV 母线短路 75.3 kA  ≤40      ✗
 ```bash
 pip install pytest
 python -m pytest citygrid/tests -q
-# 235 passed
+# 237 passed
 ```
 
 31 个测试文件覆盖计算层（负荷、布点、短路、可靠性、投资）与校验层（规则、八关）。测试锁的是数字，不是「能跑」。
@@ -146,7 +149,7 @@ citygrid/
 ├── cli.py            # 18 个子命令
 ├── rules.json        # 规则限值
 ├── examples/         # 18 个算例
-└── tests/            # 235 项测试
+└── tests/            # 237 项测试
 ```
 
 ## 已知边界
@@ -179,7 +182,7 @@ python -m citygrid build -c citygrid/examples/newtown_60km2.json -o out   # 再�
 
 首个提交就是 103 个文件的快照，不是按天长出来的。工具先在本地写通，写完才想起来建仓库，所以 git 历史里没有"怎么走到这一步"，只有"走到了"。
 
-这说明一件事：**光看 commit 判断不出这堆代码可不可信**。能判断的只有测试和实跑——235 项测试、四个尺度的算例、三次真机实测、CI 三个版本。代码可以怀疑，跑一遍就不用怀疑。
+这说明一件事：**光看 commit 判断不出这堆代码可不可信**。能判断的只有测试和实跑——237 项测试、四个尺度的算例、三次真机实测、CI 三个版本。代码可以怀疑，跑一遍就不用怀疑。
 
 也正是因为这个，CI 第一次跑就抓出了两个真 bug：一个 f-string 语法只有 3.12 认，另一个字体回退在新版 matplotlib 会抛异常。写了"支持 3.9+"却从没在 3.9 上跑过，这种话只有机器能替我拆穿。
 

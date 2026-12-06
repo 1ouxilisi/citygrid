@@ -350,5 +350,31 @@ def write_excel(result: dict, path: str) -> str:
     for col, w in zip("ABCDE", (34, 16, 14, 14, 14)):
         ws2.column_dimensions[col].width = w
 
+    ws3 = wb.create_sheet("Meta")
+    ws3.append(["Field", "Value"])
+    for c in ws3[1]:
+        c.font = head_font
+        c.fill = head_fill
+    import platform
+    from datetime import datetime
+    from . import __version__
+    kt = result.get("k_t")
+    meta = [
+        ["Tool", "citygrid %s" % __version__],
+        ["Standard", "IEC 60909-0:2016, equivalent voltage source, maximum current"],
+        ["Generated", datetime.now().strftime("%Y-%m-%d %H:%M")],
+        ["Python", platform.python_version()],
+        ["Transformer correction K_T (6.3.3)", "yes" if kt else "no"],
+        ["K_T value", round(kt, 5) if kt else "-"],
+        ["Result fingerprint", "|Zk| = %.5f ohm, Ik'' = %.2f kA, ip = %.1f kA"
+         % (abs(result["z_ohm"]), result["ik_ka"], result["ip_ka"])],
+        ["Reproduce with", "citygrid sc -i <input>.json (same version)"],
+        ["Not covered", "meshed networks, motor/generator feed-in, minimum current, Ith"],
+    ]
+    for r in meta:
+        ws3.append(r)
+    for col, w in zip("AB", (34, 66)):
+        ws3.column_dimensions[col].width = w
+
     wb.save(path)
     return path
