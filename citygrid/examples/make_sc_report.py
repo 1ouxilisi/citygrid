@@ -87,13 +87,17 @@ def main():
     zq = zt * (10 / 110) ** 2
     ztr = sc.transformer_z(10.5, 50, 10.0, 200)
     zc = sc.cable_z(0.125, 0.080, 1.2, 3)
+    kt = sc.k_t(10.5, 50, 10.0, 200)
     zk = r["z_ohm"]
 
     # cross-check: one transformer, no cable, by hand
     single = json.loads(json.dumps(net))
     single["transformers"] = single["transformers"][:1]
     single["cables"] = []
+    single["apply_kt"] = False
     r_single = sc.solve(single)
+    single["apply_kt"] = True
+    r_single_kt = sc.solve(single)
     hand = 1.1 * 10 / (math.sqrt(3) * abs(complex(0.008 + 0.00219, 0.20985 + 0.02189)))
 
     doc = Document()
@@ -109,7 +113,7 @@ def main():
 
     para(doc, "IEC 60909 Short-Circuit Study — Worked Example", size=17, bold=True,
          color=NAVY, after=1, align=WD_ALIGN_PARAGRAPH.CENTER)
-    para(doc, "One 10 kV busbar · two 110/10 kV transformers · 5000 MVA grid feed · "
+    para(doc, "One 10 kV busbar · two 110/10 kV transformers · 5000 MVA grid feed · K_T per IEC §6.3.3 applied · "
               "every figure below is engine output, not typed in",
          size=9, color=GREY, after=10, align=WD_ALIGN_PARAGRAPH.CENTER)
 
@@ -129,6 +133,8 @@ def main():
         ["Grid, referred to 10 kV", "× (10/110)²", f"{zq.real:.5f}", f"{zq.imag:.5f}", f"{abs(zq):.5f}"],
         ["Transformer, one unit", "Z_T = ukr/100·Un²/Sr ; R_T = Pkr·Un²/Sr²",
          f"{ztr.real:.4f}", f"{ztr.imag:.4f}", f"{abs(ztr):.4f}"],
+        ["K_T (§6.3.3)", "0.95·c/(1 + 0.6·x_T), x_T = X_T·Sr/Un²", "—", "—", f"{kt:.4f}"],
+        ["  × K_T, one unit", "Z_T · K_T", f"{ztr.real*kt:.5f}", f"{ztr.imag*kt:.5f}", f"{abs(ztr)*kt:.5f}"],
         ["Two in parallel", "Z = 1/(1/Z₁ + 1/Z₂)",
          f"{(1/(1/ztr+1/ztr)).real:.5f}", f"{(1/(1/ztr+1/ztr)).imag:.5f}",
          f"{abs(1/(1/ztr+1/ztr)):.5f}"],
@@ -148,23 +154,30 @@ def main():
         ["Peak current  ip", "κ·√2·Ik″", f"{r['ip_ka']:.1f} kA"],
     ], widths=[7.6, 6.0, 4.0])
 
-    head(doc, "4  Cross-check — the same engine, one transformer, no cable")
-    para(doc, "Z_k = (0.00800 + j0.20985) + (0.00219 + j0.02189) = 0.01019 + j0.23174 Ω, "
-              f"|Z_k| = {abs(complex(0.01019, 0.23174)):.5f} Ω", size=8.2, after=1)
+    head(doc, "4  Cross-check — by hand, then what K_T does to it")
+    para(doc, "One transformer, no cable: Z_k = (0.00800 + j0.20985) + (0.00219 + j0.02189) "
+              f"= 0.01019 + j0.23174 Ω, |Z_k| = {abs(complex(0.01019, 0.23174)):.5f} Ω.",
+         size=8.6, after=1)
     table(doc, [
-        ["Method", "Ik″", "Difference"],
-        ["By hand, 1.1·10/(√3·0.23196)", f"{hand:.2f} kA", "—"],
-        ["This engine", f"{r_single['ik_ka']:.2f} kA",
-         f"{abs(r_single['ik_ka']-hand)/hand*100:.2f} %"],
-    ], widths=[9.0, 4.3, 4.3])
-    para(doc, "Ten regression tests guard this module, including the two identities above "
-              "(κ = 2.0 at R/X = 0, κ = 1.02 at R/X → ∞). Change a coefficient and the test "
-              "turns red before a client ever sees the number.",
-         size=8.8, color=GREY, before=4, after=2)
+        ["Method", "Ik″", "vs hand", "Why"],
+        ["By hand, 1.1·10/(√3·0.23196)", f"{hand:.2f} kA", "—", "plain ukr impedance"],
+        ["Engine, K_T omitted", f"{r_single['ik_ka']:.2f} kA",
+         f"{abs(r_single['ik_ka']-hand)/hand*100:.2f} %", "same formula, same number"],
+        ["Engine, K_T applied (default)", f"{r_single_kt['ik_ka']:.2f} kA",
+         f"+{abs(r_single_kt['ik_ka']-hand)/hand*100:.2f} %",
+         "K_T = %.3f per §6.3.3" % kt],
+    ], widths=[7.4, 2.8, 2.4, 5.4])
+    para(doc, "The 1.6 % step is the correction factor, not a defect. IEC 60909-0 §6.3.3 corrects "
+              "the transformer impedance for the ratio between the equivalent source and the actual "
+              "tap position; leaving it out overstates Z_T and understates Ik″. Both paths sit in "
+              "the test suite, so neither can drift without a red test. Fifteen tests guard this "
+              "module, including κ = 2.0 at R/X = 0 and κ = 1.02 at R/X → ∞.",
+         size=8.6, color=GREY, before=4, after=2)
 
     head(doc, "5  Why this is software and not a spreadsheet — change one number")
     para(doc, "The same engine, run with the grid short-circuit level swept. Nothing else "
-              "in the model changed; every row is a full recalculation, not an interpolation.",
+              "in the model changed (K_T stays applied); every row is a full recalculation, "
+              "not an interpolation.",
          size=9, after=2)
     sweep = []
     for ssc in (3000, 5000, 8000, 12000, 20000):

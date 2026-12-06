@@ -60,12 +60,26 @@ class TestFault(unittest.TestCase):
     def setUp(self):
         self.f = sc.Fault(10.0, 1.10)
 
-    def test_ik_single_transformer(self):
-        # 手算：Z = 0.008+j0.20985 (T) + 0.00219+j0.02189 (grid, 归算到 10kV)
-        #      = 0.01019+j0.23174, |Z| = 0.23196
-        #      Ik'' = 1.1·10 / (1.732·0.23196) = 27.38 kA
-        r = sc.solve(net())
+    def test_ik_single_transformer_plain(self):
+        # K_T switched off — this is the line a client can check on a calculator:
+        # Z = 0.008+j0.20985 (T) + 0.00219+j0.02189 (grid, 归算到 10kV)
+        #   = 0.01019+j0.23174, |Z| = 0.23196
+        # Ik'' = 1.1·10 / (1.732·0.23196) = 27.38 kA
+        r = sc.solve(net(apply_kt=False))
         self.assertAlmostEqual(r["ik_ka"], 27.38, delta=0.02)
+
+    def test_k_t(self):
+        # x_T = 0.20985/2.0 = 0.10493 → K_T = 0.95·1.1/(1+0.6·0.10493) = 0.98311
+        self.assertAlmostEqual(sc.k_t(10.5, 50, 10.0, 200), 0.98311, places=5)
+        self.assertAlmostEqual(sc.k_t(10.5, 50, 10.0, 200, c_max=1.05), 0.98311 * 1.05 / 1.10, places=5)
+
+    def test_k_t_lowers_impedance(self):
+        # 校正后 Z_T 变小 → Ik'' 变大，约 1.6%（单台）到 1.0%（含电缆）
+        plain = sc.solve(net(apply_kt=False))["ik_ka"]
+        corrected = sc.solve(net())["ik_ka"]
+        self.assertGreater(corrected, plain)
+        self.assertAlmostEqual(corrected / plain, 1.0157, delta=0.002)
+        self.assertAlmostEqual(sc.solve(net())["k_t"], 0.98311, places=5)
 
     def test_kappa(self):
         # R/X = 0.1 → κ = 1.02 + 0.98·e^(−0.3) = 1.7458

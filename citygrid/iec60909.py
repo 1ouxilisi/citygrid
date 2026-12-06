@@ -53,6 +53,24 @@ def transformer_z(ukr_pct: float, sr_mva: float, un_lv_kv: float,
     return complex(r, math.sqrt(z * z - r * r))
 
 
+def k_t(ukr_pct: float, sr_mva: float, un_lv_kv: float, pkr_kw: float = 0.0,
+        c_max: float = 1.10) -> float:
+    """Transformer impedance correction factor, IEC 60909-0:2016 §6.3.3.
+
+        K_T = 0.95 · c_max / (1 + 0.6 · x_T)      x_T on the transformer's own base
+
+    Applied to the transformer impedance when the fault is fed through the
+    transformer. Skipping it overstates Z_T, i.e. understates Ik'' — about 1.7 %
+    here — so it is on by default and can be switched off per network for
+    comparison with the plain ukr figure.
+    """
+    if sr_mva <= 0:
+        raise ValueError("sr_mva must be > 0")
+    z = transformer_z(ukr_pct, sr_mva, un_lv_kv, pkr_kw)
+    x_t = z.imag / (un_lv_kv ** 2 / sr_mva)
+    return 0.95 * c_max / (1.0 + 0.6 * x_t)
+
+
 def cable_z(r_ohm_km: float, x_ohm_km: float, length_km: float,
             parallel: int = 1) -> complex:
     if parallel < 1:
@@ -104,10 +122,17 @@ def solve(net: dict) -> dict:
         items.append(("source", s.get("name", "grid"), z))
 
     # transformers: parallel infeeds, impedance already on the LV (fault) side
+    apply_kt = bool(net.get("apply_kt", True))
     trafos = []
+    kt_used = []
     for t in net.get("transformers", []):
         z = transformer_z(t["ukr_pct"], t["sr_mva"], t.get("un_lv_kv", un_f),
                           t.get("pkr_kw", 0.0))
+        if apply_kt:
+            kt = k_t(t["ukr_pct"], t["sr_mva"], t.get("un_lv_kv", un_f),
+                     t.get("pkr_kw", 0.0), fault.c)
+            z = z * kt
+            kt_used.append(kt)
         trafos.append(("transformer", t.get("name", "T"), z))
     if trafos:
         if len(trafos) == 1:
@@ -137,6 +162,8 @@ def solve(net: dict) -> dict:
         "ik_ka": fault.ik(z_total),
         "kappa": fault.kappa(z_total),
         "ip_ka": fault.ip(z_total),
+        "apply_kt": apply_kt,
+        "k_t": kt_used[0] if kt_used else None,
         "items": [{"kind": k, "name": n, "r": z.real, "x": z.imag,
                    "z": abs(z)} for k, n, z in items],
     }
@@ -183,6 +210,7 @@ def write_template(path: str, net: dict | None = None) -> str:
         if name == "Fault":
             ws.append(["un_kv", net["fault"].get("un_kv", 10.0)])
             ws.append(["c_max", net["fault"].get("c_max", 1.10)])
+            ws.append(["apply_kt", 1 if net.get("apply_kt", True) else 0])
         elif name == "Sources":
             for s in net.get("sources", []):
                 ws.append([s.get("name", ""), s["ssc_mva"], s.get("un_kv", net["fault"]["un_kv"]),
@@ -218,6 +246,7 @@ def read_excel(path: str) -> dict:
         raise ValueError("workbook is missing sheet(s): %s" % ", ".join(missing))
 
     fault = {"un_kv": 10.0, "c_max": 1.10}
+    apply_kt = True
     for key, val in _rows(wb["Fault"]):
         if val is None:
             continue
@@ -226,9 +255,11 @@ def read_excel(path: str) -> dict:
             fault["un_kv"] = float(val)
         elif k in ("c_max", "cmax", "c"):
             fault["c_max"] = float(val)
+        elif k in ("apply_kt", "kt"):
+            apply_kt = bool(int(val))
 
-    net = {"name": "from %s" % path, "fault": fault, "sources": [],
-           "transformers": [], "cables": []}
+    net = {"name": "from %s" % path, "fault": fault, "apply_kt": apply_kt,
+           "sources": [], "transformers": [], "cables": []}
 
     for i, row in enumerate(_rows(wb["Sources"])):
         if row[1] is None:

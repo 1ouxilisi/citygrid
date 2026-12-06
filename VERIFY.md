@@ -25,9 +25,9 @@ Python 3.9 / 3.11 / 3.12 are what CI runs. Anything older will fail on the f-str
 python3 -m pytest -q
 ```
 
-**Expect:** `233 passed`
+**Expect:** `235 passed`
 
-**If it fails:** the "233 tests" claim on the front page is false. Tell me. This is the
+**If it fails:** the "235 tests" claim on the front page is false. Tell me. This is the
 single most load-bearing number in the whole project, so it is the first thing to break
 on purpose.
 
@@ -42,10 +42,10 @@ python3 -m citygrid sc -i citygrid/examples/iec60909_10kv.json
 **Expect exactly:**
 
 ```
-Zk   = 0.05619 + j0.15881 Ω　|Zk| = 0.16846 Ω
-R/X  = 0.354
-Ik'' = 37.70 kA
-ip   = 72.5 kA　(κ = 1.359)
+Zk   = 0.05612 + j0.15704 Ω　|Zk| = 0.16677 Ω
+R/X  = 0.357
+Ik'' = 38.08 kA
+ip   = 73.0 kA　(κ = 1.355)
 ```
 
 ---
@@ -54,6 +54,8 @@ ip   = 72.5 kA　(κ = 1.359)
 
 Do this one yourself. It takes longer than reading it, which is the point.
 
+**First without K_T** (the plain ukr impedance, everything a calculator can do):
+
 | Step | Formula | Value |
 |---|---|---|
 | Grid, at 110 kV | `Z_Q = c·Un²/Ssc = 1.1·110²/5000` | 2.662 Ω |
@@ -61,10 +63,23 @@ Do this one yourself. It takes longer than reading it, which is the point.
 | One transformer | `Z_T = 0.105·10²/50` ; `R_T = 0.2·10²/50²` | 0.00800 + j0.20985 Ω |
 | Two in parallel | `Z_T / 2` | 0.00400 + j0.10492 Ω |
 | Cable path | `(0.125 + j0.080)·1.2/3` | 0.0500 + j0.0320 Ω |
-| **Total** | sum | **0.05619 + j0.15881 Ω**, \|Z\| = 0.16846 |
-| **Ik″** | `1.1·10 / (√3·0.16846)` | **37.70 kA** |
-| κ | `1.02 + 0.98·e^(−3·0.3538)` | 1.359 |
-| **ip** | `1.359·√2·37.70` | **72.5 kA** |
+| Plain total (no K_T) | sum | 0.05619 + j0.15881 Ω |
+
+Then the correction factor, which is where the engine's number comes from:
+
+| Step | Formula | Value |
+|---|---|---|
+| x_T on the transformer's own base | `X_T / (Un²/Sr) = 0.20985/2.0` | 0.10493 |
+| **K_T** | `0.95·c/(1 + 0.6·x_T) = 0.95·1.1/(1+0.0630)` | **0.9831** |
+| Transformer, corrected | `Z_T · K_T` | 0.00786 + j0.20630 Ω |
+| Two in parallel | `Z / 2` | 0.00393 + j0.10315 Ω |
+| **Total with K_T** | + grid + cable | **0.05612 + j0.15704 Ω**, \|Z\| = 0.16677 |
+| **Ik″** | `1.1·10 / (√3·0.16677)` | **38.08 kA** |
+| κ | `1.02 + 0.98·e^(−3·0.3574)` | 1.355 |
+| **ip** | `1.355·√2·38.08` | **73.0 kA** |
+
+Both paths are in the test suite: `apply_kt: false` gives 27.38 kA on the single-transformer
+case, the default gives 27.80 kA, and the 1.55 % step is the factor above — not an error.
 
 If your calculator disagrees with any row, my sheet is wrong and the module is wrong with
 it. That is a real finding, not a nitpick.
