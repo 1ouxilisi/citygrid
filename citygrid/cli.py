@@ -10,6 +10,7 @@ from . import spec as osp
 from . import probe as opb
 from . import ask as oak
 from . import job as ojb
+from . import reply as orp
 from . import xlsxout
 
 TEMPLATE = {
@@ -218,6 +219,25 @@ def cmd_job(a):
     for q in bad:
         print("  · %s %s：%s" % (q["id"], q["name"], "；".join(q["hits"])))
     sys.exit(1 if (r["errors"] or bad) else 0)
+
+
+def cmd_reply(a):
+    """把校核结果写成给客户的邮件草稿；数字全部来自实算，不合规就拒绝输出。"""
+    c = City(_cfg(a.config, a.scope)).compute()
+    issues = ck.run(c)
+    sm = ck.summary(issues)
+    try:
+        txt = orp.draft(c, issues, sm, lang=a.lang, project=a.project,
+                        sender=a.sender, limit=a.limit, tests=a.tests)
+    except guard.ForeignNumber as e:
+        print("邮件草稿未通过数字审计：%s" % e)
+        sys.exit(2)
+    if a.output:
+        with open(a.output, "w", encoding="utf-8") as f:
+            f.write(txt + "\n")
+        print("已写出 %s（%d 字，数字审计通过）" % (a.output, len(txt)))
+    else:
+        print(txt)
 
 
 def cmd_build(a):
@@ -825,6 +845,17 @@ def main(argv=None):
     p = sub.add_parser("lint-rules", help="校验规则集 schema（AI 产物的准入门）")
     p.add_argument("-i", "--input", dest="path", required=True)
     p.set_defaults(fn=cmd_lint_rules)
+
+    p = sub.add_parser("reply", help="给客户的邮件草稿（中/英，数字可审计）")
+    p.add_argument("-c", "--config", required=True)
+    p.add_argument("--scope", default=None, choices=["urban", "county", "metro"])
+    p.add_argument("--lang", default="en", choices=["en", "zh"])
+    p.add_argument("--project", default="")
+    p.add_argument("--sender", default="")
+    p.add_argument("--limit", type=int, default=3, help="展开几条待处理项")
+    p.add_argument("--tests", type=int, default=None, help="实际测试数，给了才写进信里")
+    p.add_argument("-o", "--output", default=None)
+    p.set_defaults(fn=cmd_reply)
 
     p = sub.add_parser("job", help="一件活跑完：体检→确认单→说明→交付清单")
     p.add_argument("-i", "--input", required=True, help="客户文件夹")

@@ -111,6 +111,55 @@ class TestConfirmSheet(unittest.TestCase):
         self.assertIn("未采用任何偏离", md)
 
 
+class TestReply(unittest.TestCase):
+    """邮件草稿：结构固定、数字可追、不乱加形容词。"""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.city = gen.City(json.load(open(_EX))).compute()
+        cls.rp = importlib.import_module(_PKG + ".reply")
+        cls.ck = importlib.import_module(_PKG + ".check")
+        cls.issues = cls.ck.run(cls.city)
+        cls.sm = cls.ck.summary(cls.issues)
+
+    def _en(self, **kw):
+        return self.rp.draft(self.city, self.issues, self.sm, lang="en", **kw)
+
+    def test_en_has_no_chinese_items(self):
+        txt = self._en(project="Shibei")
+        for i in self.issues:
+            if not i["ok"]:
+                self.assertNotIn("母线短路电流", txt)
+        self.assertIn("short-circuit current", txt)
+
+    def test_zh_keeps_chinese(self):
+        txt = self.rp.draft(self.city, self.issues, self.sm, lang="zh")
+        self.assertIn("母线短路电流", txt)
+        self.assertIn("限值", txt)
+
+    def test_subject_counts_match(self):
+        txt = self._en()
+        self.assertIn("19 items, %d to address" % self.sm["fail"], txt)
+
+    def test_limit_truncates(self):
+        txt = self._en(limit=1)
+        self.assertIn("remaining 7 items", txt)
+
+    def test_no_test_count_unless_given(self):
+        txt = self._en()
+        self.assertIn("full suite", txt)
+        self.assertNotIn("289", txt)
+
+    def test_test_count_whitelisted(self):
+        txt = self._en(tests=289)
+        self.assertIn("289 tests", txt)
+
+    def test_verify_section_present(self):
+        txt = self._en()
+        self.assertIn("How to verify this yourself", txt)
+        self.assertIn("citygrid check", txt)
+
+
 class TestJob(unittest.TestCase):
     """一件活跑完：文件夹 -> 交付目录。重点是缺什么要明说，不装作做完了。"""
 
