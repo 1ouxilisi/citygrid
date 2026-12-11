@@ -4,6 +4,8 @@ import argparse, json, os, sys
 
 from .gen import (City, draw_geo, draw_sld, draw_sld110, draw_sect, draw_room, draw_prot, report)
 from . import check as ck
+from . import explain as ex
+from . import aiguard as guard
 from . import xlsxout
 
 TEMPLATE = {
@@ -102,6 +104,34 @@ def cmd_check(a):
           f'110kV {c.n110} 座，10kV {c.n10} 回')
     sm = _print_issues(ck.run(c))
     sys.exit(1 if sm["error"] else 0)
+
+
+def cmd_explain(a):
+    """把校核结果说成人话。数字全部取自结果，不发散、不重算。"""
+    c = City(_cfg(a.config, a.scope)).compute()
+    issues = ck.run(c)
+    sm = ck.summary(issues)
+    txt = ex.explain_all(issues, sm)
+    # 自审：这段文字如果自己都过不了数字审计，就不该发出去
+    guard.assert_clean(txt, guard.whitelist(c, issues, sm), where="说明文本")
+    if a.output:
+        with open(a.output, "w", encoding="utf-8") as f:
+            f.write(txt + "\n")
+        print(f"已写出 {a.output}（{len(txt)} 字，数字审计通过）")
+    else:
+        print(txt)
+    sys.exit(1 if sm["error"] else 0)
+
+
+def cmd_lint_rules(a):
+    """校验一份规则集（通常是模型产出的候选）能否进引擎。"""
+    try:
+        with open(a.path, encoding="utf-8") as f:
+            norm = guard.check_rules(json.load(f))
+    except guard.RulesRejected as e:
+        print(f"拒收：{e}")
+        sys.exit(2)
+    print(f"通过：{len(norm)} 条规则，编号 " + "、".join(r["id"] for r in norm))
 
 
 def cmd_build(a):
@@ -698,6 +728,17 @@ def main(argv=None):
                    choices=["urban", "county", "metro"],
                    help="覆盖配置中的口径（不改文件）")
     p.set_defaults(fn=cmd_check)
+
+    p = sub.add_parser("explain", help="校核结果转人话（三段式，数字可审计）")
+    p.add_argument("-c", "--config", required=True)
+    p.add_argument("--scope", default=None,
+                   choices=["urban", "county", "metro"])
+    p.add_argument("-o", "--output", default=None, help="写出 md 文件，缺省打印")
+    p.set_defaults(fn=cmd_explain)
+
+    p = sub.add_parser("lint-rules", help="校验规则集 schema（AI 产物的准入门）")
+    p.add_argument("-i", "--input", dest="path", required=True)
+    p.set_defaults(fn=cmd_lint_rules)
 
     p = sub.add_parser("calib", help="用真实规划数据校准（对比实际与生成值）")
     p.add_argument("-d", "--data", required=True, help="真实数据 json（单条或数组）")
