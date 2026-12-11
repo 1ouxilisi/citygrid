@@ -16,14 +16,14 @@
 
 工程规则平时散在三处：标准条文里、一堆 Excel 里、和某个老工程师的脑子里。第一种要人读，第二种改一个参数全链重做，第三种人一走就没了。这个项目把它们搬到第四处——代码：
 
-20 条规则各带条文号与限值（单算例适用 19 项）　·　8 项交叉校核（容载比 / 短路 / N-1 / 通道 / 电压 / 无功 / 保护）　·　332 项测试　·　4 个真实区域跑通
+20 条规则各带条文号与限值（单算例适用 19 项）　·　7 项交叉校核（容载比 / 短路 / N-1 / 通道 / 电压 / 无功 / 保护）　·　332 项测试　·　4 个真实区域跑通
 
 给一个新区：用地面积、分区负荷密度、主变配置 → 出 220/110kV 站数与容量、10kV 回数、短路与容载比校核、投资估算，以及 6 张 A2 图纸。换城市只换一个 JSON。
 每条结论带条文出处；不合规就报偏差、给整改路径、算整改代价，不把不合格的数字藏起来。
 
 城市电网只是被选中的例子，不是题目本身——规则外置成 JSON，换标准、换场景只改配置。
 
-> Engineering rules, written as software. 20 rule clauses with their source article (19 apply per case), 8 cross-checks, 332 tests, four real districts. Give it area, load density and transformer types; get substations, feeders, a compliance table, cost estimates and draw-ready sheets. The grid is the example, not the point.
+> Engineering rules, written as software. 20 rule clauses with their source article (19 apply per case), 7 cross-checks, 332 tests, four real districts. Give it area, load density and transformer types; get substations, feeders, a compliance table, cost estimates and draw-ready sheets. The grid is the example, not the point.
 
 ## 第二套规则：IEC 60909
 
