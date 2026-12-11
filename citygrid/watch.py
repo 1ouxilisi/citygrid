@@ -106,12 +106,15 @@ def _v(x, nd=3):
 def report(fp, old_fp, d, lang="zh", project="", items=None, n_items=None):
     """一句话结论写在最前面：变了还是没变。客户先要知道要不要紧张。"""
     items = items or {}
+    # 英文页不显示中文项目名：客户看到中文会怀疑整份文件是翻译的
+    if lang == "en" and project and any("\u4e00" <= ch <= "\u9fff" for ch in project):
+        project = ""
     L = []
     A = L.append
 
     if old_fp is None:
         if lang == "en":
-            A("## First check for %s — baseline recorded" % (project or "this case"))
+            A("## %s" % (("First check for %s — baseline recorded" % project) if project else "Baseline recorded"))
             A("")
             A("Fingerprint `%s`. Nothing to compare against yet; this run is the "
               "reference for the next one." % fp)
@@ -124,7 +127,7 @@ def report(fp, old_fp, d, lang="zh", project="", items=None, n_items=None):
     if not changed(d):
         same_input = (old_fp == fp)
         if lang == "en":
-            A("## %s — nothing changed" % (project or "Case"))
+            A("## %s" % ((project + " — nothing changed") if project else "Nothing changed"))
             A("")
             if same_input:
                 A("Fingerprint unchanged (`%s`). No rule was re-run because nothing that "
@@ -149,9 +152,10 @@ def report(fp, old_fp, d, lang="zh", project="", items=None, n_items=None):
 
     why = []
     if fp != old_fp:
-        why.append("指纹 `%s` → `%s`" % (old_fp, fp))
+        why.append(("Fingerprint `%s` → `%s`" if lang == "en"
+                    else "指纹 `%s` → `%s`") % (old_fp, fp))
     if lang == "en":
-        A("## %s — verdicts changed" % (project or "Case"))
+        A("## %s" % ((project + " — verdicts changed") if project else "Verdicts changed"))
     else:
         A("## %s —— 结论发生变化" % (project or "本算例"))
     A("")
