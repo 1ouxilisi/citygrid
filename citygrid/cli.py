@@ -744,6 +744,20 @@ def cmd_selfcheck(a):
         print("自检表 ->", a.output)
 
 
+def cmd_shortfall(a):
+    """未达标说明：差多少 / 补什么 / 代价在哪一级。客户看的是一页决策，不是 20 行表。"""
+    from .gen import City
+    from . import shortfall as osf
+    c = City(json.load(open(a.config, encoding="utf-8"))).compute()
+    txt = osf.report(c, project=a.project or "", lang=a.lang)
+    if a.output:
+        with open(a.output, "w", encoding="utf-8") as f:
+            f.write(txt)
+        print("written to %s" % a.output if a.lang == "en" else "已写出 %s" % a.output)
+        return
+    print(txt)
+
+
 def cmd_sc(a):
     """IEC 60909 短路电流（等效电压源法）。输入可以是 xlsx 或 json。2.46.0 新增。"""
     from .iec60909 import solve, read_excel, load_network, write_excel, write_template
@@ -997,6 +1011,13 @@ def main(argv=None):
     p.add_argument("-s", "--sort", default="name", choices=["name", "dev"],
                    help="批量时的排序：name 按算例名，dev 按最大偏离降序（偏得最狠的排最上）")
     p.set_defaults(fn=cmd_selfcheck)
+
+    p = sub.add_parser("shortfall", help="未达标说明：差多少、补什么、代价在哪一级（客户看的决策页）")
+    p.add_argument("-c", "--config", required=True, help="算例 json")
+    p.add_argument("-p", "--project", default=None, help="项目名，写进页眉")
+    p.add_argument("--lang", choices=["zh", "en"], default="zh", help="输出语言")
+    p.add_argument("-o", "--output", default=None, help="输出 .md 路径；不给就打印")
+    p.set_defaults(fn=cmd_shortfall)
 
     p = sub.add_parser("compare", help="两套参数方案对比（站数/容载比/短路/投资）")
     p.add_argument("-c", "--config", required=True, help="A 方案（基准）")

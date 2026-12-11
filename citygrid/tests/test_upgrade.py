@@ -129,6 +129,59 @@ class TestConfirmSheet(unittest.TestCase):
         self.assertEqual(sp._basis_en("DL/T 5729—2023（不宜超 800kVA）"), "DL/T 5729—2023")
 
 
+class TestShortfall(unittest.TestCase):
+    """未达标说明：客户看的是"要不要重新立项"，不是 20 行校核表。"""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.city = gen.City(json.load(open(_EX))).compute()
+
+    def test_every_bad_item_appears(self):
+        from citygrid import check, shortfall as sf
+        bad = [r for r in check.run(self.city) if not r["ok"]]
+        txt = sf.report(self.city)
+        self.assertTrue(bad)
+        for r in bad:
+            self.assertIn(r["id"], txt)
+
+    def test_all_items_have_a_cost_tier(self):
+        from citygrid import check, shortfall as sf
+        for r in check.run(self.city):
+            if not r["ok"]:
+                self.assertIn(r["id"], sf.LEVEL, r["id"])
+
+    def test_site_tier_sorts_first(self):
+        """先列要动站址的——那一档决定客户要不要重新报批。"""
+        from citygrid import shortfall as sf
+        txt = sf.report(self.city)
+        first_site = min((txt.index(l) for l in ["【站址级】"] if l in txt), default=10**9)
+        first_param = min((txt.index(l) for l in ["【参数级】"] if l in txt), default=10**9)
+        if first_param < 10**9:
+            self.assertLess(first_site, first_param)
+
+    def test_no_fix_is_stated_as_no_fix(self):
+        """容载比超上限没有物理补法，不能含糊写成"改进建议"。"""
+        from citygrid import shortfall as sf
+        txt = sf.report(self.city)
+        self.assertIn("无物理补法", txt)
+        self.assertIn("N-1", txt)
+
+    def test_en_page_has_no_cjk(self):
+        from citygrid import shortfall as sf
+        txt = sf.report(self.city, lang="en", project="上海市北")
+        self.assertIn("What this design does not meet", txt)
+        self.assertIn("Cost tier", txt)
+        self.assertIn("**Site**", txt)
+        # 项目名是中文时整页仍不能出现中文
+        self.assertIsNone(re.search(r"[\u4e00-\u9fff]", txt))
+
+    def test_counts_add_up(self):
+        from citygrid import shortfall as sf
+        total, bad, hard, soft, info = sf.counts(self.city)
+        self.assertEqual(hard + soft + info, bad)
+        self.assertLessEqual(bad, total)
+
+
 class TestReply(unittest.TestCase):
     """邮件草稿：结构固定、数字可追、不乱加形容词。"""
 

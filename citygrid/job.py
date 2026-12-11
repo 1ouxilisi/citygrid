@@ -167,6 +167,20 @@ def run(folder, out="./delivery", project="", note=""):
         except (guard.ForeignNumber, ValueError) as e:
             errors.append("校核说明未通过数字审计：%s" % e)
 
+    if city is not None:
+        try:
+            from . import shortfall as osf
+            txt = osf.report(city, project=project, version=__version__)
+            fp = os.path.join(out, "04-未达标说明.md")
+            with open(fp, "w", encoding="utf-8") as f:
+                f.write(txt)
+            written.append(fp)
+            _t, _b, _h, _s, _i = osf.counts(city)
+            if _h:
+                pending.append("未达标 %d 项，其中硬性 %d 项需决策" % (_b, _h))
+        except ValueError as e:
+            errors.append("未达标说明生成失败：%s" % e)
+
     texts = [(os.path.basename(fp), _read(fp)) for fp in written]
     qc = qc_check(texts)
     manifest = _manifest(p, written, pending, errors, qc, project, __version__)
@@ -225,7 +239,8 @@ def _manifest(p, written, pending, errors, qc, project, version):
     L.append("## 你可以怎么验我")
     L.append("")
     L.append("```bash")
-    L.append("python3 -m pytest citygrid/tests -q          # 期望 281 passed")
+    # 不写死测试条数：数字每次迭代都会变，交付物里过期一次就够毁掉信任
+    L.append("python3 -m pytest citygrid/tests -q          # 期望全部通过，0 failed")
     L.append("python3 -m citygrid check -c <算例>.json     # 数字与说明逐条对得上")
     L.append("python3 -m citygrid ask \"<某个指标>\"          # 依据条文，直接给原文和行号")
     L.append("```")
