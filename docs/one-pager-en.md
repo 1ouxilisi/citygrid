@@ -1,6 +1,6 @@
 # Compiling grid-planning codes into an auditable calculation chain
 
-**An independently delivered project: citygrid 2.53.0 · 332 tests · Python · open source**
+**An independently delivered project: citygrid 2.53.0 · 333 tests · Python · open source**
 
 ---
 
@@ -51,7 +51,7 @@ Public data does not give transformer unit counts, so the model approximates wit
 
 ```
 pip install -e .
-python -m pytest citygrid/tests -q        # 332 passed
+python -m pytest citygrid/tests -q        # 333 passed
 python -m citygrid check -c citygrid/examples/shanghai_shibei.json
 python -m citygrid baseline               # public-data coverage, 20 cities
 ```

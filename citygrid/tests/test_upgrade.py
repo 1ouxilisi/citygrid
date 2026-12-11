@@ -595,5 +595,33 @@ class TestSyncCountsGuard(unittest.TestCase):
         txt = self._mod()._apply("It ships 301 tests today.", 329)
         self.assertIn("329 tests", txt)
 
+
+
+class TestPublishedChecks(unittest.TestCase):
+    """对外四个面上写的测试数，得能被正则抓到——抓不到就等于没人管。"""
+
+    SAMPLES = {
+        "GitHub About": ("20 rule clauses, 332 tests, four real districts.", 332),
+        "站点首屏 stats": ('<b>332</b><span>citygrid 自动化测试</span>', 332),
+        "站点章节导语": ("从 332 项测试的电网规划工具", 332),
+        "站点项目卡 metric": ('<div class="metric"><b>332</b><span>项自动化测试</span></div>', 332),
+    }
+
+    def _mod(self):
+        import importlib.util
+        path = os.path.join(_REPO, "scripts", "check_published.py")
+        spec = importlib.util.spec_from_file_location("check_published", path)
+        m = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(m)
+        return m
+
+    def test_each_pattern_matches_its_surface(self):
+        mod = self._mod()
+        pats = {name: pat for name, _kind, pat in mod.CHECKS}
+        for name, (text, want) in self.SAMPLES.items():
+            m = re.search(pats[name], text)
+            self.assertIsNotNone(m, name)
+            self.assertEqual(int(m.group(1)), want, name)
+
 if __name__ == "__main__":
     unittest.main()

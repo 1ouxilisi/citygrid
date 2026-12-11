@@ -1,6 +1,6 @@
 # 把电力规划规范编译成可执行的计算链
 
-**一个独立交付的项目：citygrid 2.53.0 · 332 项测试 · Python · 开源**
+**一个独立交付的项目：citygrid 2.53.0 · 333 项测试 · Python · 开源**
 
 ---
 
@@ -51,7 +51,7 @@
 
 ```
 pip install -e .
-python -m pytest citygrid/tests -q        # 332 passed
+python -m pytest citygrid/tests -q        # 333 passed
 python -m citygrid check -c citygrid/examples/shanghai_shibei.json
 python -m citygrid baseline               # 20 城公开数据覆盖率
 ```
