@@ -20,7 +20,7 @@ import os
 
 from . import check as ck
 
-__all__ = ["allowed_keys", "parse", "overrides", "impact", "load"]
+__all__ = ["allowed_keys", "parse", "overrides", "impact", "load", "describe", "sheet"]
 
 _RULES_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "rules.json")
 
@@ -115,3 +115,102 @@ def describe(extra, rules=None):
             lines.append("%s = %g → 规则 %s 的%s端（依据 %s）"
                          % (name, val, rid, "下" if side == "min" else "上", basis))
     return lines
+
+
+def sheet(city, extra, project="", note="", version=""):
+    """生成一份《项目阈值确认单》（markdown）。
+
+    为什么要有这张单子
+    ------------------
+    客户口头说"我们这儿放到 2.1"，如果不落成书面，责任会回到设计方身上：
+    出了事谁也说不出当初是谁拍的。这张单子把每一处放宽都钉在三件事上——
+    依据哪条条文、本算例的实测值、放宽后哪些结论发生翻转——最后留签名栏。
+
+    只用实算结果填表，不含任何"建议"或"通常做法"。
+    """
+    ov = dict(extra or {})
+    rules = load()
+    before = {i["id"]: i for i in ck.run(city, rules)}
+    after = {i["id"]: i for i in ck.run(city, rules, extra=ov)}
+    keys = allowed_keys(rules)
+
+    rows, same_rows, flipped = [], [], {}
+    for name in sorted(ov):
+        for rid, side, basis in keys.get(name, []):
+            b, a = before[rid], after[rid]
+            same = (b["min"] == a["min"] and b["max"] == a["max"])
+            changed = b["ok"] != a["ok"]
+            if changed:
+                flipped[rid] = (b["ok"], a["ok"])
+            row = {
+                "item": b["item"], "id": rid, "name": name, "side": side,
+                "base": ck._fmt_limit(b), "now": ck._fmt_limit(a),
+                "value": b["value"], "basis": basis,
+                "changed": changed, "same": same,
+                "result": ("%s → %s" % ("通过" if b["ok"] else "不通过",
+                                        "通过" if a["ok"] else "不通过"))
+                if changed else "不变",
+            }
+            (same_rows if same else rows).append(row)
+
+    L = ["# 项目阈值确认单", ""]
+    meta = []
+    if project:
+        meta.append("项目：%s" % project)
+    if version:
+        meta.append("计算版本：citygrid %s" % version)
+    if meta:
+        L.append("　·　".join(meta))
+        L.append("")
+    L.append("本表列出**仅本算例**采用的限值偏离，未列入的限值一律按规则库默认值执行。"
+             "所有数值由同一套引擎实算得出，改前改后各跑一遍。")
+    L.append("")
+    if not rows:
+        L.append("本算例未采用任何偏离默认值的限值。")
+        L.append("")
+    L.append("| 指标 | 覆盖符号 | 默认限值 | 采用限值 | 本算例实测 | 结论变化 | 依据 |")
+    L.append("|---|---|---|---|---|---|---|")
+    for r in rows:
+        val = "—" if r["value"] is None else "%.2f" % r["value"]
+        L.append("| %s（%s） | `%s` | %s | %s | %s | %s | %s |" % (
+            r["item"], r["id"], r["name"], r["base"], r["now"], val,
+            r["result"], r["basis"]))
+    L.append("")
+
+    if flipped:
+        L.append("## 结论翻转")
+        L.append("")
+        for rid, (b, a) in flipped.items():
+            L.append("- **%s**：%s → %s" % (
+                rid, "通过" if b else "不通过", "通过" if a else "不通过"))
+        L.append("")
+        L.append("翻转项必须在设计说明中逐条披露；未翻转的偏离不影响本版结论，但仍需留档。")
+        L.append("")
+    else:
+        L.append("## 结论翻转")
+        L.append("")
+        L.append("无。上述偏离不改变本算例任何一条结论的通过状态。")
+        L.append("")
+
+    if same_rows:
+        L.append("## 未构成偏离")
+        L.append("")
+        L.append("客户要求值与默认一致，已核对，无需偏离：" +
+                 "、".join("`%s`" % r["name"] for r in same_rows) + "。")
+        L.append("")
+
+    if note:
+        L.append("## 说明")
+        L.append("")
+        L.append(note)
+        L.append("")
+
+    L.append("## 确认")
+    L.append("")
+    L.append("| 角色 | 姓名 / 单位 | 日期 |")
+    L.append("|---|---|---|")
+    L.append("| 设计方 |  |  |")
+    L.append("| 委托方 |  |  |")
+    L.append("")
+    L.append("本确认单一式两份，随交付物归档；后续若调整限值，须重新出具。")
+    return "\n".join(L)

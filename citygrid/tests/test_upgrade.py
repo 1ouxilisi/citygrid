@@ -82,6 +82,35 @@ class TestSpec(unittest.TestCase):
         self.assertIn("GB/T", lines[0])
 
 
+class TestConfirmSheet(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.city = gen.City(json.load(open(_EX))).compute()
+        cls.md = sp.sheet(cls.city, {"r220_max2": 2.1, "k10_allow": 25},
+                          project="测例", version="x.y.z")
+
+    def test_only_deviations_in_table(self):
+        self.assertIn("r220_max2", self.md)
+        # k10_allow 与默认一致，应移出主表
+        self.assertIn("未构成偏离", self.md)
+        body = self.md.split("## 未构成偏离")[0]
+        self.assertNotIn("k10_allow", body)
+
+    def test_basis_and_value_present(self):
+        self.assertIn("GB/T 50293", self.md)
+        self.assertIn("2.01", self.md)          # 实测值来自实算
+        self.assertIn("不通过 → 通过", self.md)
+
+    def test_signature_block(self):
+        self.assertIn("设计方", self.md)
+        self.assertIn("委托方", self.md)
+        self.assertIn("一式两份", self.md)
+
+    def test_no_deviation_case(self):
+        md = sp.sheet(self.city, {}, project="空")
+        self.assertIn("未采用任何偏离", md)
+
+
 class TestProbe(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
