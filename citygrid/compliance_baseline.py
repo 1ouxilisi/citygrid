@@ -248,11 +248,12 @@ def report(rows=None, project="", lang="zh", version=None):
     if lang == "en":
         A("# Compliance baseline — %d real cities, public data only" % n_all)
         A("")
-        A("**Headline: of %d cities, only %d publish enough to compute a 220 kV "
-          "capacity-to-load ratio.** Not because the arithmetic is hard — because "
-          "transformer capacity and unit counts are operating data, not press-release "
-          "data. The most useful finding in this report is where the public record "
-          "stops." % (n_all, r220_n))
+        c220_n = sum(1 for r in rows if r.get("cap220_mva"))
+        A("**Headline: of %d cities, %d publish 220 kV transformer capacity, and only "
+          "%d of those also publish peak load — enough to form a single ratio.** Not "
+          "because the arithmetic is hard, but because capacity and unit counts are "
+          "operating data, not press-release data. The most useful finding here is "
+          "where the public record stops." % (n_all, c220_n, r220_n))
         A("")
         A("## Public data coverage — the important table")
         A("")
@@ -264,9 +265,11 @@ def report(rows=None, project="", lang="zh", version=None):
     else:
         A("# 合规基线 —— %d 个真实城市，只用公开数据" % n_all)
         A("")
-        A("**先说结论：%d 个城市里，只有 %d 个能算出 220kV 容载比。** 不是算不动——"
-          "是主变容量和台数属于运行资料，不进公开发布口径。这份报告最有用的发现，"
-          "是公开记录停在哪一步。" % (n_all, r220_n))
+        c220_n = sum(1 for r in rows if r.get("cap220_mva"))
+        A("**先说结论：%d 个城市里，%d 个公开了 220kV 主变容量，其中只有 %d 个同时给了"
+          "最高负荷，才凑得出一条容载比。** 不是算不动——是主变容量和台数属于运行"
+          "资料，不进公开发布口径。这份报告最有用的发现，是公开记录停在哪一步。"
+          % (n_all, c220_n, r220_n))
         A("")
         A("## 公开数据覆盖率（本报告最重要的一张表）")
         A("")

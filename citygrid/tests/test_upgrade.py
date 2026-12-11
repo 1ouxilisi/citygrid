@@ -497,5 +497,74 @@ class TestBaseline(unittest.TestCase):
         txt = self.cb.report()
         self.assertIn("混合样本上没有意义", txt)
 
+
+
+class TestWatch(unittest.TestCase):
+    """订阅的机械部分：只报变化，不报「我算了一遍」。"""
+
+    def setUp(self):
+        from citygrid import watch as ow
+        self.ow = ow
+
+    def test_fingerprint_stable(self):
+        a = self.ow.fingerprint({"peak_mw": 100}, version="1.0")
+        b = self.ow.fingerprint({"peak_mw": 100}, version="1.0")
+        self.assertEqual(a, b)
+
+    def test_fingerprint_key_order_irrelevant(self):
+        a = self.ow.fingerprint({"a": 1, "b": 2}, version="1.0")
+        b = self.ow.fingerprint({"b": 2, "a": 1}, version="1.0")
+        self.assertEqual(a, b)
+
+    def test_fingerprint_tracks_params(self):
+        a = self.ow.fingerprint({"peak_mw": 100}, version="1.0")
+        b = self.ow.fingerprint({"peak_mw": 101}, version="1.0")
+        self.assertNotEqual(a, b)
+
+    def test_fingerprint_tracks_code_version(self):
+        """修一个判定 bug 会改结论而参数和规则都没动，所以版本必须进指纹。"""
+        a = self.ow.fingerprint({"peak_mw": 100}, version="2.52.0")
+        b = self.ow.fingerprint({"peak_mw": 100}, version="2.53.0")
+        self.assertNotEqual(a, b)
+
+    def _row(self, ok, v):
+        return {"id": "R03", "item": "负荷密度", "value": v, "min": 3, "max": 15, "ok": ok}
+
+    def test_diff_worse(self):
+        d = self.ow.diff(self.ow.snapshot([self._row(True, 14.6)]),
+                         self.ow.snapshot([self._row(False, 14.6)]))
+        self.assertEqual(len(d["worse"]), 1)
+        self.assertTrue(self.ow.changed(d))
+
+    def test_diff_moved_only(self):
+        d = self.ow.diff(self.ow.snapshot([self._row(True, 14.6)]),
+                         self.ow.snapshot([self._row(True, 14.7)]))
+        self.assertEqual(len(d["moved"]), 1)
+        self.assertFalse(d["worse"])
+
+    def test_diff_added_removed(self):
+        old = self.ow.snapshot([self._row(True, 5)])
+        new = self.ow.snapshot([{"id": "R02", "item": "110kV 容载比", "value": 1.9,
+                                 "min": 1.9, "max": 2.1, "ok": True}])
+        d = self.ow.diff(old, new)
+        self.assertEqual([r["id"] for r in d["removed"]], ["R03"])
+        self.assertEqual([r["id"] for r in d["added"]], ["R02"])
+
+    def test_report_distinguishes_same_input_from_recomputed(self):
+        """「指纹没变」和「输入变了但结论没变」必须分开说，否则第二句是假的。"""
+        empty = {k: [] for k in ("worse", "better", "moved", "added", "removed")}
+        same = self.ow.report("abc", "abc", empty)
+        self.assertIn("指纹没变", same)
+        re_ = self.ow.report("new", "old", empty, n_items=19)
+        self.assertIn("输入变了", re_)
+        self.assertIn("19 项全部重算", re_)
+
+    def test_report_never_fabricates_count(self):
+        """没传条数时不许编一个数字出来。"""
+        empty = {k: [] for k in ("worse", "better", "moved", "added", "removed")}
+        txt = self.ow.report("new", "old", empty)
+        self.assertIn("全部", txt)
+        self.assertNotIn("19 项", txt)
+
 if __name__ == "__main__":
     unittest.main()

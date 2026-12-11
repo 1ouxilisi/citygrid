@@ -758,6 +758,61 @@ def cmd_shortfall(a):
     print(txt)
 
 
+def cmd_watch(a):
+    """规则一变，谁的结论失效。订阅能不能收年费，取决于这条命令跑不跑得通。2.53.0。
+
+    没有 --state 时只算指纹、不落盘；给了就做一次对比并更新。
+    指纹没变时不做第二次校核——重算一遍再报「没变」，是把算力当诚意。
+    """
+    from .gen import City
+    from . import watch as ow
+    from . import __version__
+
+    cfg = json.load(open(a.config, encoding="utf-8"))
+    city = City(cfg).compute()
+    params = {k: v for k, v in cfg.items()
+              if k in ("area_km2", "peak_mw", "load_mw", "n220", "n110", "n35",
+                       "cap220_mva", "cap110_mva", "cap35_mva", "simultaneity",
+                       "system_fault_mva", "districts")}
+    fp = ow.fingerprint(params, version=__version__)
+    state = ow.load_state(a.state) if a.state else None
+    items = {r["id"]: r["item"] for r in ck.load_rules()}
+
+    if a.state and state and state.get("fingerprint") == fp:
+        print(ow.report(fp, state.get("fingerprint"), {k: [] for k in
+                                                      ("worse", "better", "moved",
+                                                       "added", "removed")},
+                        lang=a.lang, project=a.project or cfg.get("name", ""), items=items))
+        return
+
+    results = ck.run(city)
+    snap = ow.snapshot(results)
+    if a.state and state:
+        d = ow.diff(state.get("snapshot", {}), snap)
+        txt = ow.report(fp, state.get("fingerprint"), d, lang=a.lang,
+                        project=a.project or cfg.get("name", ""), items=items,
+                        n_items=len(snap))
+        if a.output:
+            with open(a.output, "w", encoding="utf-8") as f:
+                f.write(txt)
+            print("written to %s" % a.output if a.lang == "en" else "已写出 %s" % a.output)
+        else:
+            print(txt)
+        ow.save_state(a.state, fp, snap)
+        return
+
+    txt = ow.report(fp, None, {k: [] for k in ("worse", "better", "moved", "added", "removed")},
+                    lang=a.lang, project=a.project or cfg.get("name", ""), items=items)
+    if a.output:
+        with open(a.output, "w", encoding="utf-8") as f:
+            f.write(txt)
+        print("written to %s" % a.output if a.lang == "en" else "已写出 %s" % a.output)
+    else:
+        print(txt)
+    if a.state:
+        ow.save_state(a.state, fp, snap)
+
+
 def cmd_baseline(a):
     """合规基线：公开数据能判的几条，跑真实城市样本。2.52.0 新增。
 
@@ -1054,6 +1109,14 @@ def main(argv=None):
     p.add_argument("--lang", choices=["zh", "en"], default="zh", help="输出语言")
     p.add_argument("-o", "--output", default=None, help="输出 .md 路径；不给就打印")
     p.set_defaults(fn=cmd_baseline)
+
+    p = sub.add_parser("watch", help="规则一变，谁的结论失效（订阅的技术前提）")
+    p.add_argument("-c", "--config", required=True, help="算例 json")
+    p.add_argument("-s", "--state", default=None, help="状态文件路径，如 .watch.json")
+    p.add_argument("-p", "--project", default=None, help="项目名")
+    p.add_argument("--lang", choices=["zh", "en"], default="zh", help="输出语言")
+    p.add_argument("-o", "--output", default=None, help="输出 .md 路径；不给就打印")
+    p.set_defaults(fn=cmd_watch)
 
     p = sub.add_parser("compare", help="两套参数方案对比（站数/容载比/短路/投资）")
     p.add_argument("-c", "--config", required=True, help="A 方案（基准）")
