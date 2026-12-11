@@ -25,9 +25,9 @@ Python 3.9 / 3.11 / 3.12 are what CI runs. Anything older will fail on the f-str
 python3 -m pytest -q
 ```
 
-**Expect:** `301 passed`
+**Expect:** `304 passed`
 
-**If it fails:** the "301 tests" claim on the front page is false. Tell me. This is the
+**If it fails:** the "304 tests" claim on the front page is false. Tell me. This is the
 single most load-bearing number in the whole project, so it is the first thing to break
 on purpose.
 

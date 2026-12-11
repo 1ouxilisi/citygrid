@@ -180,11 +180,12 @@ def cmd_probe(a):
     if not os.path.exists(a.input):
         print("找不到文件：%s" % a.input)
         sys.exit(2)
-    txt = opb.report(a.input)
+    en = getattr(a, "lang", "zh") == "en"
+    txt = opb.report(a.input, en=en)
     if a.output:
         with open(a.output, "w", encoding="utf-8") as f:
             f.write(txt + "\n")
-        print("已写出 %s" % a.output)
+        print("written to %s" % a.output if en else "已写出 %s" % a.output)
     else:
         print(txt)
 
@@ -880,6 +881,7 @@ def main(argv=None):
     p = sub.add_parser("probe", help="脏表体检：Excel 列映射报告，低置信度不自动映射")
     p.add_argument("-i", "--input", required=True, help="xlsx / csv")
     p.add_argument("-o", "--output", default=None)
+    p.add_argument("--lang", choices=["zh", "en"], default="zh", help="报告语言")
     p.set_defaults(fn=cmd_probe)
 
     p = sub.add_parser("ask", help="本地检索：规则、算例与文档里的原文")

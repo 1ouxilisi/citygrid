@@ -22,29 +22,29 @@ __all__ = ["FIELDS", "read_table", "guess", "report", "scan"]
 # 目标字段：别名（列名命中）+ 合理量级（值域命中）+ 单位线索
 # 量级区间只用于加分与警示，不作为硬性拒绝——现场的表什么怪值都有。
 FIELDS = {
-    "bus":        {"label": "母线 / 节点",     "aliases": ["母线", "节点", "bus", "node", "母线名", "设备名"],
+    "bus":        {"label": "母线 / 节点", "label_en": "Bus / node",     "aliases": ["母线", "节点", "bus", "node", "母线名", "设备名"],
                    "unit": None, "range": None, "kind": "text"},
-    "voltage_kv": {"label": "电压等级 (kV)",   "aliases": ["电压", "kv", "voltage", "额定电压", "电压等级", "un"],
+    "voltage_kv": {"label": "电压等级 (kV)", "label_en": "Voltage level (kV)",   "aliases": ["电压", "kv", "voltage", "额定电压", "电压等级", "un"],
                    "unit": "kV", "range": (0.1, 1000), "kind": "num"},
-    "sk_mva":     {"label": "系统短路容量 (MVA)", "aliases": ["短路容量", "sk", "ssc", "s\"k", "sck", "系统容量", "psc", "s_k"],
+    "sk_mva":     {"label": "系统短路容量 (MVA)", "label_en": "System short-circuit capacity (MVA)", "aliases": ["短路容量", "sk", "ssc", "s\"k", "sck", "系统容量", "psc", "s_k"],
                    "unit": "MVA", "range": (1, 100000), "kind": "num"},
-    "mva":        {"label": "变压器容量 (MVA)", "aliases": ["容量", "mva", "se", "sn", "额定容量", "变压器容量", "kva"],
+    "mva":        {"label": "变压器容量 (MVA)", "label_en": "Transformer rating (MVA)", "aliases": ["容量", "mva", "sr", "se", "sn", "额定容量", "变压器容量", "kva"],
                    "unit": "MVA", "range": (0.1, 2000), "kind": "num"},
-    "uk_pct":     {"label": "阻抗电压 uk (%)", "aliases": ["阻抗电压", "uk", "ukr", "短路阻抗", "阻抗", "z%"],
+    "uk_pct":     {"label": "阻抗电压 uk (%)", "label_en": "Impedance voltage uk (%)", "aliases": ["阻抗电压", "uk", "ukr", "短路阻抗", "阻抗", "z%"],
                    "unit": "%", "range": (0.5, 30), "kind": "num"},
-    "pkr_kw":     {"label": "负载损耗 (kW)",   "aliases": ["负载损耗", "pkr", "pk", "铜损", "短路损耗"],
+    "pkr_kw":     {"label": "负载损耗 (kW)", "label_en": "Load loss (kW)",   "aliases": ["负载损耗", "pkr", "pk", "铜损", "短路损耗"],
                    "unit": "kW", "range": (1, 5000), "kind": "num"},
-    "length_km":  {"label": "线路长度 (km)",   "aliases": ["长度", "km", "length", "线路长度", "l"],
+    "length_km":  {"label": "线路长度 (km)", "label_en": "Line length (km)",   "aliases": ["长度", "km", "length", "线路长度", "l"],
                    "unit": "km", "range": (0.001, 500), "kind": "num"},
-    "r_ohm":      {"label": "电阻 (Ω)",        "aliases": ["电阻", "r", "r1", "正序电阻"],
+    "r_ohm":      {"label": "电阻 (Ω)", "label_en": "Resistance (Ω)",        "aliases": ["电阻", "r", "r1", "正序电阻"],
                    "unit": "Ω", "range": (0.0001, 100), "kind": "num"},
-    "x_ohm":      {"label": "电抗 (Ω)",        "aliases": ["电抗", "x", "x1", "正序电抗"],
+    "x_ohm":      {"label": "电抗 (Ω)", "label_en": "Reactance (Ω)",        "aliases": ["电抗", "x", "x1", "正序电抗"],
                    "unit": "Ω", "range": (0.0001, 100), "kind": "num"},
-    "section_mm2": {"label": "导体截面 (mm²)", "aliases": ["截面", "mm2", "mm²", "section", "s", "线径"],
+    "section_mm2": {"label": "导体截面 (mm²)", "label_en": "Conductor section (mm²)", "aliases": ["截面", "mm2", "mm²", "section", "s", "线径"],
                     "unit": "mm2", "range": (10, 2000), "kind": "num"},
-    "ik_ka":      {"label": "短路电流 (kA)",   "aliases": ["短路电流", "ik", "i\"k", "ik''", "ka", "故障电流"],
+    "ik_ka":      {"label": "短路电流 (kA)", "label_en": "Short-circuit current (kA)",   "aliases": ["短路电流", "ik", "i\"k", "ik''", "ka", "故障电流"],
                    "unit": "kA", "range": (0.01, 200), "kind": "num"},
-    "count":      {"label": "台数 / 回数",     "aliases": ["台数", "回数", "数量", "count", "n", "台", "条"],
+    "count":      {"label": "台数 / 回数", "label_en": "Count (units / circuits)",     "aliases": ["台数", "回数", "数量", "count", "n", "台", "条"],
                    "unit": None, "range": (1, 200), "kind": "num"},
 }
 
@@ -143,15 +143,18 @@ def _values(rows, hdr, col):
     return out
 
 
-def guess(name, values):
+def guess(name, values, en=False):
     """一列 -> (字段, 置信度 H/M/L, 依据列表, 警示列表)。纯规则，无随机。"""
+    def T(zh, es):
+        return es if en else zh
     nn = _norm(name)
     toks = _tokens(name)
     best, score, why = None, 0, []
 
     # 整列都是泛用词（Parameter / Value / Name）：没有字段语义，直接不猜
     if toks and all(t in _STOP for t in toks):
-        return None, "L", [], ["列名是泛用词，不具字段语义，请人工指定"]
+        return None, "L", [], [T("列名是泛用词，不具字段语义，请人工指定",
+              "generic column name, no field semantics — assign it by hand")]
 
     for key, f in FIELDS.items():
         for alias in f["aliases"]:
@@ -178,7 +181,7 @@ def guess(name, values):
                     if nn.startswith(a) or nn.endswith(a):
                         s += 1
             if s > score:
-                best, score, why = key, s, ["列名命中「%s」" % alias]
+                best, score, why = key, s, [T("列名命中「%s」" % alias, "column name matches \u201c%s\u201d" % alias)]
 
     # 值形态加分：全数值、量级落在字段合理区间
     nums = [float(str(v).replace(",", "")) for v in values if _is_num(v)]
@@ -186,10 +189,16 @@ def guess(name, values):
         lo, hi = FIELDS[best]["range"] or (None, None)
         if lo is not None and all(lo <= n <= hi for n in nums):
             score += 2
-            why.append("取值落在该字段的常见量级")
+            why.append(T("取值落在该字段的常见量级", "values fall in the usual range"))
         elif lo is not None:
             score -= 1
-            why.append("有取值超出该字段常见量级，需核对单位")
+            why.append(T("有取值超出该字段常见量级，需核对单位",
+                         "some values are outside the usual range — check the unit"))
+    if best and not nums and values and FIELDS[best]["kind"] == "text":
+        # 文字型字段拿不到值域加分，否则母线/节点这类列永远停在"待确认"
+        score += 3
+        why.append(T("文字型字段，取值确实是文字",
+                     "text field, and the values are indeed text"))
 
     if score >= 6:
         conf = "H"
@@ -200,15 +209,22 @@ def guess(name, values):
 
     warn = []
     if not nums and FIELDS.get(best or "", {}).get("kind") == "num":
-        warn.append("该列不是纯数值，可能有单位或空值混在单元格里")
+        warn.append(T("该列不是纯数值，可能有单位或空值混在单元格里",
+                      "not purely numeric — units or blanks may be mixed into the cells"))
     if best == "voltage_kv" and nums and max(nums) > 1000 and not _KV_HINT.search(str(name)):
-        warn.append("量级像伏特(V)而非千伏(kV)，单位可能差 1000 倍")
+        warn.append(T("量级像伏特(V)而非千伏(kV)，单位可能差 1000 倍",
+                      "magnitude looks like volts, not kV — the unit may be off by 1000"))
     if best is None:
-        warn.append("未能匹配任何已知字段")
+        warn.append(T("未能匹配任何已知字段", "no known field matched"))
+    elif conf != "H" and not warn:
+        warn.append(T("列名对上了「%s」，但取值形态不足以确认，需人工看一眼"
+                      % FIELDS[best]["label"],
+                      "the name points to %s, but the values don't confirm it — worth a look"
+                      % FIELDS[best]["label_en"]))
     return best, conf, why, warn
 
 
-def scan(rows):
+def scan(rows, en=False):
     """一张表 -> 每列的判定结果。"""
     if not rows:
         return {"header": 0, "cols": []}
@@ -220,7 +236,7 @@ def scan(rows):
         vals = _values(rows, hdr, c)
         if not str(name or "").strip() and not vals:
             continue
-        field, conf, why, warn = guess(name, vals)
+        field, conf, why, warn = guess(name, vals, en=en)
         cols.append({
             "col": c + 1, "name": str(name or "").strip(), "samples": vals[:3],
             "n": len(vals), "field": field, "conf": conf, "why": why, "warn": warn,
@@ -236,53 +252,95 @@ def _fmt_samples(vals):
     return " / ".join(out) if out else "—"
 
 
-def report(path, max_rows=40):
+def report(path, max_rows=40, en=False):
     """整份文件 -> markdown 报告。低置信度列一律进"待确认"，不给自动映射。"""
     from . import __version__
     tables = read_table(path, max_rows=max_rows)
-    lines = ["# 输入表体检：%s" % os.path.basename(path), ""]
-    lines.append("生成：citygrid %s　·　文件：`%s`　·　只读前 %d 行"
-                 % (__version__, os.path.basename(path), max_rows))
-    lines.append("")
-    lines.append("只看列名与取值形态，不猜内容。**置信度低的列不会自动映射**，"
-                 "请人工确认后再填模板。数字与列名都按原样引用，不做任何换算。")
+    base = os.path.basename(path)
+    if en:
+        lines = ["# Input sheet health check: %s" % base, ""]
+        lines.append("Generated with citygrid %s · file: `%s` · first %d rows read"
+                     % (__version__, base, max_rows))
+        lines.append("")
+        lines.append("Only column names and value shapes are looked at; nothing is guessed. "
+                     "**Low-confidence columns are never auto-mapped** — confirm them by hand "
+                     "before filling the template. Numbers and names are quoted exactly as they "
+                     "appear, with no conversion.")
+    else:
+        lines = ["# 输入表体检：%s" % base, ""]
+        lines.append("生成：citygrid %s　·　文件：`%s`　·　只读前 %d 行"
+                     % (__version__, base, max_rows))
+        lines.append("")
+        lines.append("只看列名与取值形态，不猜内容。**置信度低的列不会自动映射**，"
+                     "请人工确认后再填模板。数字与列名都按原样引用，不做任何换算。")
     lines.append("")
 
+    blank = "(blank)" if en else "(空)"
     total_h = total_m = total_l = 0
     for sheet, rows in tables.items():
-        res = scan(rows)
+        res = scan(rows, en=en)
         cols = res["cols"]
         if not cols:
             continue
-        lines.append("## %s（表头在第 %d 行，共 %d 列）" % (sheet, res["header"] + 1, len(cols)))
-        lines.append("")
-        lines.append("| 列 | 列名 | 样例值 | 判为字段 | 置信度 | 依据 |")
+        if en:
+            lines.append("## %s (header on row %d, %d columns)"
+                         % (sheet, res["header"] + 1, len(cols)))
+            lines.append("")
+            lines.append("| Col | Column name | Sample values | Mapped field | Confidence | Evidence |")
+        else:
+            lines.append("## %s（表头在第 %d 行，共 %d 列）" % (sheet, res["header"] + 1, len(cols)))
+            lines.append("")
+            lines.append("| 列 | 列名 | 样例值 | 判为字段 | 置信度 | 依据 |")
         lines.append("|---|---|---|---|---|---|")
         for c in cols:
-            label = FIELDS[c["field"]]["label"] if c["field"] else "—"
+            if c["field"]:
+                f = FIELDS[c["field"]]
+                label = f["label_en"] if en else f["label"]
+            else:
+                label = "—"
             lines.append("| %d | %s | %s | %s | %s | %s |" % (
-                c["col"], c["name"] or "(空)", _fmt_samples(c["samples"]),
-                label, c["conf"], "；".join(c["why"]) or "—"))
+                c["col"], c["name"] or blank, _fmt_samples(c["samples"]),
+                label, c["conf"], ("; ".join(c["why"]) if en else "；".join(c["why"])) or "—"))
         lines.append("")
         for c in cols:
             total_h += c["conf"] == "H"
             total_m += c["conf"] == "M"
             total_l += c["conf"] == "L"
 
-    pend = [(s, c) for s, rows in tables.items() for c in scan(rows)["cols"] if c["conf"] != "H"]
+    pend = [(s2, c) for s2, rows in tables.items()
+            for c in scan(rows, en=en)["cols"] if c["conf"] != "H"]
     if pend:
-        lines.append("## 待确认（%d 列）" % len(pend))
+        lines.append("## To confirm (%d columns)" % len(pend) if en
+                     else "## 待确认（%d 列）" % len(pend))
         lines.append("")
-        for s, c in pend:
-            note = "；".join(c["warn"]) if c["warn"] else "列名线索不足"
-            lines.append("- **%s / 第 %d 列 `%s`**：%s" % (s, c["col"], c["name"] or "(空)", note))
+        for s2, c in pend:
+            if c["warn"]:
+                note = "; ".join(c["warn"]) if en else "；".join(c["warn"])
+            else:
+                note = "not enough clues in the name" if en else "列名线索不足"
+            if en:
+                lines.append("- **%s / column %d `%s`**: %s"
+                             % (s2, c["col"], c["name"] or blank, note))
+            else:
+                lines.append("- **%s / 第 %d 列 `%s`**：%s"
+                             % (s2, c["col"], c["name"] or blank, note))
         lines.append("")
+    elif en:
+        lines.append("## To confirm\n\nNone. Every column maps cleanly; ready to fill the template.\n")
     else:
         lines.append("## 待确认\n\n无。所有列都能明确对应，可直接进入模板填写。\n")
 
-    lines.append("## 结论")
-    lines.append("")
-    lines.append("高置信度 %d 列、中等 %d 列、低 %d 列。"
-                 "中等与低置信度的列需要人工核对——这 %d 列正是这类活里最容易被跳过、"
-                 "也最容易出错的部分。" % (total_h, total_m, total_l, total_m + total_l))
+    if en:
+        lines.append("## Verdict")
+        lines.append("")
+        lines.append("High confidence %d columns, medium %d, low %d. "
+                     "The medium and low ones need a human check — these are exactly the "
+                     "columns that get skipped, and exactly where this kind of work goes wrong."
+                     % (total_h, total_m, total_l))
+    else:
+        lines.append("## 结论")
+        lines.append("")
+        lines.append("高置信度 %d 列、中等 %d 列、低 %d 列。"
+                     "中等与低置信度的列需要人工核对——这 %d 列正是这类活里最容易被跳过、"
+                     "也最容易出错的部分。" % (total_h, total_m, total_l, total_m + total_l))
     return "\n".join(lines)

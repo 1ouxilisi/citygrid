@@ -6,6 +6,7 @@
 跑：cd <包所在目录> && python3 -m pytest <包名>/tests/test_upgrade.py -q
 """
 import importlib
+import re
 import json
 import os
 import sys
@@ -319,6 +320,30 @@ class TestProbe(unittest.TestCase):
         cols = {c["name"]: c for c in pb.scan(rows)["cols"]}
         self.assertEqual(cols["Ssc_MVA"]["field"], "sk_mva")
         self.assertEqual(cols["Sr_MVA"]["field"], "mva")
+
+    def test_report_en_all_english(self):
+        """客户发的是英文表，24 小时内回他的报告也必须是英文。"""
+        txt = pb.report(self.path, en=True)
+        self.assertIn("Input sheet health check", txt)
+        self.assertIn("To confirm", txt)
+        self.assertIn("## Verdict", txt)
+        self.assertNotIn("待确认", txt)
+        self.assertNotIn("置信度", txt)
+        self.assertNotIn("## 结论", txt)
+
+    def test_guess_en_reasons_have_no_cjk(self):
+        field, conf, why, warn = pb.guess("Ssc_MVA", [5000, 6000], en=True)
+        self.assertEqual(field, "sk_mva")
+        self.assertTrue(why)
+        for w in why + warn:
+            self.assertIsNone(re.search(r"[\u4e00-\u9fff]", w), w)
+
+    def test_text_field_reaches_high(self):
+        """母线是文字型字段，拿不到值域加分，之前永远停在待确认。"""
+        rows = [["Bus", "Comment"], ["BUS-A", "x"], ["BUS-B", "y"]]
+        cols = {c["name"]: c for c in pb.scan(rows)["cols"]}
+        self.assertEqual(cols["Bus"]["field"], "bus")
+        self.assertEqual(cols["Bus"]["conf"], "H")
 
     def test_single_letter_alias_needs_whole_word(self):
         """单字母别名只认整词：'Parameter' 里的 r 不算 R 列。"""
