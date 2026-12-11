@@ -3,6 +3,8 @@
 [![tests](https://github.com/1ouxilisi/citygrid/actions/workflows/test.yml/badge.svg)](https://github.com/1ouxilisi/citygrid/actions/workflows/test.yml)
 [![ruff](https://img.shields.io/badge/lint-ruff-261230)](https://github.com/1ouxilisi/citygrid/actions/workflows/test.yml)
 
+> **一页说明**（这是什么、为什么这么设计、边界在哪）：[中文](docs/one-pager-zh.md) · [English](docs/one-pager-en.md)
+>
 > **三分钟独立验证**：[VERIFY.md](VERIFY.md) —— 五条命令，每条给出预期输出；算错处会自己暴露。
 > [![verify](https://img.shields.io/badge/verify-5%20commands-1F3864)](VERIFY.md)
 >

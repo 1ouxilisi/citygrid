@@ -31,6 +31,9 @@ FILES = [
     os.path.join(UP, "英文作品集", "Upwork-Project-Catalog-文案.md"),
     os.path.join(UP, "英文作品集", "Upwork-上线清单.md"),
     os.path.join(UP, "英文作品集", "Catalog-视频-3分钟逐字稿.md"),
+    os.path.join(ROOT, "docs", "github-about.md"),
+    os.path.join(ROOT, "docs", "one-pager-zh.md"),
+    os.path.join(ROOT, "docs", "one-pager-en.md"),
 ]
 
 # 数字后面跟这些词的地方，就是要同步的位置
