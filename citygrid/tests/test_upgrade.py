@@ -288,6 +288,29 @@ class TestProbe(unittest.TestCase):
     def test_empty_sheet_safe(self):
         self.assertEqual(pb.scan([])["cols"], [])
 
+    def test_english_generic_columns_not_guessed(self):
+        """Parameter / Value / Name 是泛用词，不能因为含字母 r 就被判成电阻。"""
+        rows = [["Parameter", "Value", "Name"], ["un_kv", 10, "grid A"], ["c_max", 1.1, "grid B"]]
+        cols = pb.scan(rows)["cols"]
+        for c in cols:
+            self.assertIsNone(c["field"], c["name"])
+            self.assertEqual(c["conf"], "L", c["name"])
+
+    def test_ssc_goes_to_short_circuit_capacity(self):
+        """IEC 60909 里系统短路容量写 Ssc，不是变压器容量。"""
+        rows = [["Name", "Ssc_MVA", "Sr_MVA"], ["grid A", 5000, 50], ["grid B", 6000, 63]]
+        cols = {c["name"]: c for c in pb.scan(rows)["cols"]}
+        self.assertEqual(cols["Ssc_MVA"]["field"], "sk_mva")
+        self.assertEqual(cols["Sr_MVA"]["field"], "mva")
+
+    def test_single_letter_alias_needs_whole_word(self):
+        """单字母别名只认整词：'Parameter' 里的 r 不算 R 列。"""
+        rows = [["Bus", "R_ohm", "X_ohm"], ["A", 0.12, 0.08], ["B", 0.15, 0.09]]
+        cols = {c["name"]: c for c in pb.scan(rows)["cols"]}
+        self.assertEqual(cols["R_ohm"]["field"], "r_ohm")
+        self.assertEqual(cols["X_ohm"]["field"], "x_ohm")
+        self.assertEqual(cols["Bus"]["field"], "bus")
+
 
 class TestAsk(unittest.TestCase):
     def test_hits_rule(self):

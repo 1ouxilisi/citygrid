@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "citygrid"
-version = "2.51.0"
+version = "2.51.1"
 description = "城市电网方案参数化生成器：从站数到配网终端的全套配置"
 readme = "README.md"
 requires-python = ">=3.9"

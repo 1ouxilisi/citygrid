@@ -26,7 +26,7 @@ FIELDS = {
                    "unit": None, "range": None, "kind": "text"},
     "voltage_kv": {"label": "电压等级 (kV)",   "aliases": ["电压", "kv", "voltage", "额定电压", "电压等级", "un"],
                    "unit": "kV", "range": (0.1, 1000), "kind": "num"},
-    "sk_mva":     {"label": "系统短路容量 (MVA)", "aliases": ["短路容量", "sk", "s\"k", "sck", "系统容量", "psc", "s_k"],
+    "sk_mva":     {"label": "系统短路容量 (MVA)", "aliases": ["短路容量", "sk", "ssc", "s\"k", "sck", "系统容量", "psc", "s_k"],
                    "unit": "MVA", "range": (1, 100000), "kind": "num"},
     "mva":        {"label": "变压器容量 (MVA)", "aliases": ["容量", "mva", "se", "sn", "额定容量", "变压器容量", "kva"],
                    "unit": "MVA", "range": (0.1, 2000), "kind": "num"},
@@ -36,9 +36,9 @@ FIELDS = {
                    "unit": "kW", "range": (1, 5000), "kind": "num"},
     "length_km":  {"label": "线路长度 (km)",   "aliases": ["长度", "km", "length", "线路长度", "l"],
                    "unit": "km", "range": (0.001, 500), "kind": "num"},
-    "r_ohm":      {"label": "电阻 (Ω)",        "aliases": ["电阻", "r", "r1", "正序电阻", "ohm", "ω"],
+    "r_ohm":      {"label": "电阻 (Ω)",        "aliases": ["电阻", "r", "r1", "正序电阻"],
                    "unit": "Ω", "range": (0.0001, 100), "kind": "num"},
-    "x_ohm":      {"label": "电抗 (Ω)",        "aliases": ["电抗", "x", "x1", "正序电抗", "ohm", "ω"],
+    "x_ohm":      {"label": "电抗 (Ω)",        "aliases": ["电抗", "x", "x1", "正序电抗"],
                    "unit": "Ω", "range": (0.0001, 100), "kind": "num"},
     "section_mm2": {"label": "导体截面 (mm²)", "aliases": ["截面", "mm2", "mm²", "section", "s", "线径"],
                     "unit": "mm2", "range": (10, 2000), "kind": "num"},
@@ -54,6 +54,26 @@ _V_HINT = re.compile(r"\bv\b|伏", re.I)
 
 def _norm(s):
     return re.sub(r"[\s_\-()（）\[\]【】:：/]", "", str(s or "")).strip().lower()
+
+
+# 拉丁列名按词边界比对：单字母别名（r/x/n/s/l）只能整词命中，
+# 否则 "Parameter" 会因为含一个 r 被判成"电阻"——英文客户给的表全是英文列名。
+_WORD = re.compile(r"[a-z0-9]+")
+_CJK = re.compile(r"[\u4e00-\u9fff]")
+
+# 纯泛用列名：不含字段语义，整列跳过，免得沾上一个字母就乱命中
+_STOP = {
+    "parameter", "value", "name", "unit", "units", "comment", "note", "remark",
+    "desc", "description", "index", "item", "no", "type", "id", "label", "title",
+}
+
+
+def _tokens(s):
+    return _WORD.findall(str(s or "").lower())
+
+
+def _is_cjk(alias):
+    return bool(_CJK.search(alias))
 
 
 def read_table(path, max_rows=40):
@@ -126,18 +146,39 @@ def _values(rows, hdr, col):
 def guess(name, values):
     """一列 -> (字段, 置信度 H/M/L, 依据列表, 警示列表)。纯规则，无随机。"""
     nn = _norm(name)
+    toks = _tokens(name)
     best, score, why = None, 0, []
+
+    # 整列都是泛用词（Parameter / Value / Name）：没有字段语义，直接不猜
+    if toks and all(t in _STOP for t in toks):
+        return None, "L", [], ["列名是泛用词，不具字段语义，请人工指定"]
+
     for key, f in FIELDS.items():
         for alias in f["aliases"]:
             a = _norm(alias)
-            if a and a in nn:
-                s = 2 + min(len(a), 6) // 2       # 长别名更可信，但别让长度主导
-                if nn == a:
-                    s += 2                        # 列名与别名完全一致
+            if not a:
+                continue
+            if _is_cjk(a):
+                if a not in nn:
+                    continue
+                s = 2 + min(len(a), 6) // 2
                 if nn.startswith(a) or nn.endswith(a):
                     s += 1
-                if s > score:
-                    best, score, why = key, s, ["列名命中「%s」" % alias]
+            else:
+                # 拉丁别名：短别名必须整词命中，长别名可整词或前缀
+                if len(a) <= 2:
+                    if a not in toks:
+                        continue
+                    s = 2
+                else:
+                    hit_tok = [t for t in toks if t == a or t.startswith(a)]
+                    if not (hit_tok or a in nn):
+                        continue
+                    s = 2 + min(len(a), 6) // 2
+                    if nn.startswith(a) or nn.endswith(a):
+                        s += 1
+            if s > score:
+                best, score, why = key, s, ["列名命中「%s」" % alias]
 
     # 值形态加分：全数值、量级落在字段合理区间
     nums = [float(str(v).replace(",", "")) for v in values if _is_num(v)]
