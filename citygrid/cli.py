@@ -9,6 +9,7 @@ from . import aiguard as guard
 from . import spec as osp
 from . import probe as opb
 from . import ask as oak
+from . import job as ojb
 from . import xlsxout
 
 TEMPLATE = {
@@ -190,6 +191,33 @@ def cmd_ask(a):
     """本地检索：只给原文与出处，不给结论。"""
     hits = oak.search(a.query, a.root, top=a.top)
     print(oak.render(a.query, hits))
+
+
+def cmd_job(a):
+    """一件活跑完：文件夹进去，交付目录出来，附交付清单与 QC 自检。"""
+    if not os.path.isdir(a.input):
+        print("不是文件夹：%s" % a.input)
+        sys.exit(2)
+    note = ""
+    if a.note:
+        note = a.note
+    r = ojb.run(a.input, a.output, project=a.project, note=note)
+    print("交付目录：%s" % os.path.abspath(a.output))
+    for fp in r["files"]:
+        print("  ✓ %s" % os.path.basename(fp))
+    if r["pending"]:
+        print("\n待办 %d 项：" % len(r["pending"]))
+        for x in r["pending"]:
+            print("  · " + x)
+    if r["errors"]:
+        print("\n未通过 %d 项：" % len(r["errors"]))
+        for x in r["errors"]:
+            print("  · " + x)
+    bad = [q for q in r["qc"] if not q["ok"]]
+    print("\nQC 自检：%d 项通过，%d 项不过" % (len(r["qc"]) - len(bad), len(bad)))
+    for q in bad:
+        print("  · %s %s：%s" % (q["id"], q["name"], "；".join(q["hits"])))
+    sys.exit(1 if (r["errors"] or bad) else 0)
 
 
 def cmd_build(a):
@@ -797,6 +825,13 @@ def main(argv=None):
     p = sub.add_parser("lint-rules", help="校验规则集 schema（AI 产物的准入门）")
     p.add_argument("-i", "--input", dest="path", required=True)
     p.set_defaults(fn=cmd_lint_rules)
+
+    p = sub.add_parser("job", help="一件活跑完：体检→确认单→说明→交付清单")
+    p.add_argument("-i", "--input", required=True, help="客户文件夹")
+    p.add_argument("-o", "--output", default="./delivery")
+    p.add_argument("--project", default="")
+    p.add_argument("--note", default="", help="写进确认单的补充说明")
+    p.set_defaults(fn=cmd_job)
 
     p = sub.add_parser("spec", help="项目专用阈值：覆盖限值并实测结论变化")
     p.add_argument("-i", "--input", required=True, help="覆盖表（符号 = 数值）")

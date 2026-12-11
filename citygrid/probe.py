@@ -197,8 +197,12 @@ def _fmt_samples(vals):
 
 def report(path, max_rows=40):
     """整份文件 -> markdown 报告。低置信度列一律进"待确认"，不给自动映射。"""
+    from . import __version__
     tables = read_table(path, max_rows=max_rows)
     lines = ["# 输入表体检：%s" % os.path.basename(path), ""]
+    lines.append("生成：citygrid %s　·　文件：`%s`　·　只读前 %d 行"
+                 % (__version__, os.path.basename(path), max_rows))
+    lines.append("")
     lines.append("只看列名与取值形态，不猜内容。**置信度低的列不会自动映射**，"
                  "请人工确认后再填模板。数字与列名都按原样引用，不做任何换算。")
     lines.append("")

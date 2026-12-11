@@ -111,6 +111,81 @@ class TestConfirmSheet(unittest.TestCase):
         self.assertIn("未采用任何偏离", md)
 
 
+class TestJob(unittest.TestCase):
+    """一件活跑完：文件夹 -> 交付目录。重点是缺什么要明说，不装作做完了。"""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.mkdtemp()
+        cls.empty = os.path.join(cls.tmp, "empty")
+        os.makedirs(cls.empty)
+
+        cls.full = os.path.join(cls.tmp, "full")
+        os.makedirs(cls.full)
+        jb = importlib.import_module(_PKG + ".job")
+        cls.jb = jb
+
+        from openpyxl import Workbook
+        wb = Workbook()
+        wb.active.append(["母线", "电压(kV)", "Uk%"])
+        wb.active.append(["A站", 110, 10.5])
+        wb.save(os.path.join(cls.full, "客户来表.xlsx"))
+        with open(os.path.join(cls.full, "override.txt"), "w", encoding="utf-8") as f:
+            f.write("r220_max2 = 2.1\n")
+        import shutil
+        shutil.copy(_EX, os.path.join(cls.full, "city.json"))
+        cls.outdir = os.path.join(cls.tmp, "out")
+        cls.res = jb.run(cls.full, cls.outdir, project="测例")
+
+    def test_plan_reports_missing(self):
+        p = self.jb.plan(self.empty)
+        whys = [s["why"] for s in p["steps"]]
+        self.assertTrue(all(w for w in whys))     # 三样都缺，逐条说缺什么
+
+    def test_plan_ready(self):
+        p = self.jb.plan(self.full)
+        self.assertTrue(all(not s["why"] for s in p["steps"]))
+
+    def test_products_written(self):
+        names = [os.path.basename(f) for f in self.res["files"]]
+        self.assertIn("00-交付清单.md", names)
+        self.assertIn("01-体检报告.md", names)
+        self.assertIn("02-阈值确认单.md", names)
+        self.assertIn("03-校核说明.md", names)
+
+    def test_pending_flags_unsigned(self):
+        self.assertTrue(any("未签字" in x for x in self.res["pending"]))
+
+    def test_qc_catches_banned_word(self):
+        qc = self.jb.qc_check([("a.md", "这是行业最优的方案。")])
+        b2 = [q for q in qc if q["id"] == "B2"][0]
+        self.assertFalse(b2["ok"])
+        self.assertIn("a.md:1", b2["hits"][0])
+
+    def test_qc_catches_missing_version(self):
+        qc = self.jb.qc_check([("a.md", "没有任何版本号的文档")])
+        a5 = [q for q in qc if q["id"] == "A5"][0]
+        self.assertFalse(a5["ok"])
+
+    def test_bad_override_does_not_stop_rest(self):
+        bad = os.path.join(self.tmp, "bad")
+        os.makedirs(bad, exist_ok=True)
+        import shutil
+        shutil.copy(_EX, os.path.join(bad, "city.json"))
+        with open(os.path.join(bad, "override.txt"), "w", encoding="utf-8") as f:
+            f.write("不存在的符号 = 1\n")
+        r = self.jb.run(bad, os.path.join(self.tmp, "badout"), project="x")
+        self.assertTrue(any("覆盖表" in e for e in r["errors"]))
+        names = [os.path.basename(f) for f in r["files"]]
+        self.assertIn("03-校核说明.md", names)   # 其余步骤照跑
+
+    def test_empty_folder_survives(self):
+        r = self.jb.run(self.empty, os.path.join(self.tmp, "emptyout"))
+        self.assertEqual(r["errors"], [])
+        self.assertIn("00-交付清单.md",
+                      [os.path.basename(f) for f in r["files"]])
+
+
 class TestProbe(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
