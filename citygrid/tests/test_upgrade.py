@@ -110,6 +110,23 @@ class TestConfirmSheet(unittest.TestCase):
         md = sp.sheet(self.city, {}, project="空")
         self.assertIn("未采用任何偏离", md)
 
+    def test_sheet_en_is_fully_english(self):
+        """给英文客户的确认单不能夹中文：条款号要写成 Table，括号用半角。"""
+        md = sp.sheet(self.city, {"r220_max2": 2.1}, project="P", version="x", lang="en")
+        self.assertIn("Project Threshold Confirmation Sheet", md)
+        self.assertIn("GB/T 50293—2014 Table 6.2.5", md)
+        self.assertIn("fail → pass", md)
+        self.assertIn("(R01a)", md)
+        self.assertIn("Designer", md)
+        self.assertNotIn("表6.2.5", md)
+        self.assertNotIn("（R01a）", md)
+        self.assertNotIn("通过", md)
+
+    def test_basis_en_strips_chinese_notes(self):
+        self.assertEqual(sp._basis_en("GB/T 50293—2014 表6.2.5（220~330kV，7%~12%档 1.7~2.0）"),
+                         "GB/T 50293—2014 Table 6.2.5")
+        self.assertEqual(sp._basis_en("DL/T 5729—2023（不宜超 800kVA）"), "DL/T 5729—2023")
+
 
 class TestReply(unittest.TestCase):
     """邮件草稿：结构固定、数字可追、不乱加形容词。"""

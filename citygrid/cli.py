@@ -168,7 +168,8 @@ def cmd_spec(a):
         print("\n已写出 %s" % a.json)
     if a.sheet:
         from . import __version__
-        txt = osp.sheet(c, ov, project=a.project, note=a.note, version=__version__)
+        txt = osp.sheet(c, ov, project=a.project, note=a.note, version=__version__,
+                        lang=getattr(a, "lang", "zh"))
         with open(a.sheet, "w", encoding="utf-8") as f:
             f.write(txt + "\n")
         print("已写出确认单 %s" % a.sheet)
@@ -872,6 +873,8 @@ def main(argv=None):
     p.add_argument("--sheet", default=None, help="出具《项目阈值确认单》md（带签字栏）")
     p.add_argument("--project", default="", help="确认单上的项目名")
     p.add_argument("--note", default="", help="确认单上的补充说明")
+    p.add_argument("--lang", default="zh", choices=["zh", "en"],
+                   help="确认单语言：zh 中文（默认）/ en 英文")
     p.set_defaults(fn=cmd_spec)
 
     p = sub.add_parser("probe", help="脏表体检：Excel 列映射报告，低置信度不自动映射")
