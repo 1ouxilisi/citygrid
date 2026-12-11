@@ -6,6 +6,9 @@ from .gen import (City, draw_geo, draw_sld, draw_sld110, draw_sect, draw_room, d
 from . import check as ck
 from . import explain as ex
 from . import aiguard as guard
+from . import spec as osp
+from . import probe as opb
+from . import ask as oak
 from . import xlsxout
 
 TEMPLATE = {
@@ -132,6 +135,55 @@ def cmd_lint_rules(a):
         print(f"拒收：{e}")
         sys.exit(2)
     print(f"通过：{len(norm)} 条规则，编号 " + "、".join(r["id"] for r in norm))
+
+
+def cmd_spec(a):
+    """项目专用阈值：解析覆盖表，实跑对比，列出结论翻转的条目。"""
+    with open(a.input, encoding="utf-8") as f:
+        text = f.read()
+    try:
+        ov = osp.parse(text)
+    except osp.SpecError as e:
+        print("覆盖表有误：%s" % e)
+        sys.exit(2)
+    print("覆盖 %d 项：" % len(ov))
+    for line in osp.describe(ov):
+        print("  · " + line)
+    c = City(_cfg(a.config, a.scope)).compute()
+    flipped = osp.impact(c, ov)
+    if not flipped:
+        print("\n结论无变化：这些限值改完，本算例的通过/不通过与改前一致。")
+    else:
+        print("\n结论变化 %d 项：" % len(flipped))
+        for f in flipped:
+            print("  · %s %s：%s → %s（限值 %s → %s）" % (
+                f["id"], f["item"], "通过" if f["before_ok"] else "不通过",
+                "通过" if f["after_ok"] else "不通过",
+                f["before_limit"], f["after_limit"]))
+    if a.json:
+        with open(a.json, "w", encoding="utf-8") as f:
+            json.dump(ov, f, ensure_ascii=False, indent=2)
+        print("\n已写出 %s" % a.json)
+
+
+def cmd_probe(a):
+    """脏表体检：出列映射报告，低置信度一律待确认。"""
+    if not os.path.exists(a.input):
+        print("找不到文件：%s" % a.input)
+        sys.exit(2)
+    txt = opb.report(a.input)
+    if a.output:
+        with open(a.output, "w", encoding="utf-8") as f:
+            f.write(txt + "\n")
+        print("已写出 %s" % a.output)
+    else:
+        print(txt)
+
+
+def cmd_ask(a):
+    """本地检索：只给原文与出处，不给结论。"""
+    hits = oak.search(a.query, a.root, top=a.top)
+    print(oak.render(a.query, hits))
 
 
 def cmd_build(a):
@@ -739,6 +791,24 @@ def main(argv=None):
     p = sub.add_parser("lint-rules", help="校验规则集 schema（AI 产物的准入门）")
     p.add_argument("-i", "--input", dest="path", required=True)
     p.set_defaults(fn=cmd_lint_rules)
+
+    p = sub.add_parser("spec", help="项目专用阈值：覆盖限值并实测结论变化")
+    p.add_argument("-i", "--input", required=True, help="覆盖表（符号 = 数值）")
+    p.add_argument("-c", "--config", required=True)
+    p.add_argument("--scope", default=None, choices=["urban", "county", "metro"])
+    p.add_argument("--json", default=None, help="把覆盖字典写成 json")
+    p.set_defaults(fn=cmd_spec)
+
+    p = sub.add_parser("probe", help="脏表体检：Excel 列映射报告，低置信度不自动映射")
+    p.add_argument("-i", "--input", required=True, help="xlsx / csv")
+    p.add_argument("-o", "--output", default=None)
+    p.set_defaults(fn=cmd_probe)
+
+    p = sub.add_parser("ask", help="本地检索：规则、算例与文档里的原文")
+    p.add_argument("query")
+    p.add_argument("--root", default=".")
+    p.add_argument("-n", "--top", type=int, default=6)
+    p.set_defaults(fn=cmd_ask)
 
     p = sub.add_parser("calib", help="用真实规划数据校准（对比实际与生成值）")
     p.add_argument("-d", "--data", required=True, help="真实数据 json（单条或数组）")
