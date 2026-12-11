@@ -758,6 +758,34 @@ def cmd_shortfall(a):
     print(txt)
 
 
+def cmd_baseline(a):
+    """合规基线：公开数据能判的几条，跑真实城市样本。2.52.0 新增。
+
+    不给 -c 就跑内置样本库；给 -c 就把这个城市插进去一起判。
+    和 shortfall 的分工：shortfall 讲「你这一个方案差在哪」，
+    baseline 讲「这个行业里公开数据能证明什么、证不到什么」。
+    """
+    from . import compliance_baseline as cbl
+    rows = cbl.load(a.samples) if a.samples else None
+    if a.config:
+        cfg = json.load(open(a.config, encoding="utf-8"))
+        mine = {"name": a.project or cfg.get("name", "本方案"),
+                "scope": cfg.get("scope", "市辖区"),
+                "area_km2": cfg.get("area_km2"),
+                "peak_mw": cfg.get("peak_mw") or cfg.get("load_mw"),
+                "n220": cfg.get("n220"), "cap220_mva": cfg.get("cap220_mva"),
+                "n110": cfg.get("n110"), "cap110_mva": cfg.get("cap110_mva"),
+                "source": "本方案输入"}
+        rows = list(rows or cbl.load()) + [mine]
+    txt = cbl.report(rows, project=a.project or "", lang=a.lang)
+    if a.output:
+        with open(a.output, "w", encoding="utf-8") as f:
+            f.write(txt)
+        print("written to %s" % a.output if a.lang == "en" else "已写出 %s" % a.output)
+        return
+    print(txt)
+
+
 def cmd_sc(a):
     """IEC 60909 短路电流（等效电压源法）。输入可以是 xlsx 或 json。2.46.0 新增。"""
     from .iec60909 import solve, read_excel, load_network, write_excel, write_template
@@ -1018,6 +1046,14 @@ def main(argv=None):
     p.add_argument("--lang", choices=["zh", "en"], default="zh", help="输出语言")
     p.add_argument("-o", "--output", default=None, help="输出 .md 路径；不给就打印")
     p.set_defaults(fn=cmd_shortfall)
+
+    p = sub.add_parser("baseline", help="合规基线：公开数据能判几条，跑真实城市样本")
+    p.add_argument("-c", "--config", default=None, help="把本方案插进基线一起判（可选）")
+    p.add_argument("-p", "--project", default=None, help="本方案名，写进表里")
+    p.add_argument("--samples", default=None, help="自定义样本库 json，默认用内置 20 城")
+    p.add_argument("--lang", choices=["zh", "en"], default="zh", help="输出语言")
+    p.add_argument("-o", "--output", default=None, help="输出 .md 路径；不给就打印")
+    p.set_defaults(fn=cmd_baseline)
 
     p = sub.add_parser("compare", help="两套参数方案对比（站数/容载比/短路/投资）")
     p.add_argument("-c", "--config", required=True, help="A 方案（基准）")

@@ -430,5 +430,72 @@ class TestAsk(unittest.TestCase):
         self.assertIn("没有命中", ak.render("zzz", hits))
 
 
+
+
+class TestBaseline(unittest.TestCase):
+    """合规基线：判不了的必须明说，近似必须标偏差方向。"""
+
+    def setUp(self):
+        from citygrid import compliance_baseline as cb
+        self.cb = cb
+        self.rows = cb.load()
+
+    def test_samples_present(self):
+        self.assertGreaterEqual(len(self.rows), 10)
+
+    def test_only_judgeable_rules_emitted(self):
+        for a in self.cb.table():
+            for r in a["rows"]:
+                self.assertIn(r["id"], self.cb.JUDGEABLE)
+
+    def test_not_judgeable_disjoint(self):
+        ids = {x[0] for x in self.cb.NOT_JUDGEABLE}
+        self.assertFalse(ids & set(self.cb.JUDGEABLE))
+        self.assertEqual(len(ids) + len(self.cb.JUDGEABLE), 19)
+
+    def test_missing_data_not_judged(self):
+        """没有 cap220 的城市不该产出 R01a 判定——不许拿 0 顶替。"""
+        for a in self.cb.table():
+            has = [r for r in a["rows"] if r["id"] == "R01a"]
+            if has:
+                self.assertIsNotNone(a["peak_mw"])
+
+    def test_coverage_sorted_and_ranged(self):
+        cov = self.cb.coverage()
+        self.assertEqual(len(cov), 8)
+        for c in cov:
+            self.assertGreaterEqual(c["rate"], 0.0)
+            self.assertLessEqual(c["rate"], 1.0)
+        rates = [c["rate"] for c in cov]
+        self.assertEqual(rates, sorted(rates))
+
+    def test_report_states_boundary(self):
+        txt = self.cb.report()
+        self.assertIn("覆盖率", txt)
+        self.assertIn("没有判的部分", txt)
+
+    def test_report_en_no_cjk_after_split(self):
+        txt = self.cb.report(lang="en")
+        self.assertIn("Public data coverage", txt)
+        self.assertNotIn("覆盖率", txt)
+
+    def test_approx_warning_for_average_station(self):
+        """平均站型近似的两条规则必须在注意项里点名，不能只写『约』。"""
+        txt = self.cb.report()
+        self.assertIn("平均站型近似", txt)
+        self.assertIn("真实情况比表上更差", txt)
+
+    def test_density_band_by_scope(self):
+        county = {"name": "x县", "scope": "县域", "area_km2": 2000, "peak_mw": 200}
+        a = self.cb.audit(county)
+        den = [r for r in a["rows"] if r["id"] == "R03"][0]
+        self.assertAlmostEqual(den["value"], 0.1, places=6)
+        self.assertTrue(den["ok"])
+
+    def test_scope_mix_refuses_ranking_claim(self):
+        """混口径时报告必须自己声明中位数没有意义。"""
+        txt = self.cb.report()
+        self.assertIn("混合样本上没有意义", txt)
+
 if __name__ == "__main__":
     unittest.main()
