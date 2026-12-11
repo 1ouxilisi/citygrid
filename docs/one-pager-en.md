@@ -1,6 +1,6 @@
 # Compiling grid-planning codes into an auditable calculation chain
 
-**An independently delivered project: citygrid 2.53.0 · 329 tests · Python · open source**
+**An independently delivered project: citygrid 2.53.0 · 332 tests · Python · open source**
 
 ---
 
@@ -51,7 +51,7 @@ Public data does not give transformer unit counts, so the model approximates wit
 
 ```
 pip install -e .
-python -m pytest citygrid/tests -q        # 329 passed
+python -m pytest citygrid/tests -q        # 332 passed
 python -m citygrid check -c citygrid/examples/shanghai_shibei.json
 python -m citygrid baseline               # public-data coverage, 20 cities
 ```
@@ -61,7 +61,7 @@ Short-circuit current follows IEC 60909 (equivalent voltage source) including th
 ## Three bugs worth mentioning (all reproducible)
 
 - **Matching by name silently dropped a rule.** The deviation note returned hand-written rule names ("10kV bus short-circuit, parallel") while the rule table used "10kV bus short-circuit (parallel)". Any lookup by name missed R07 without an error. Fixed by aligning on position — the worst kind of bug is the one that just returns one row less.
-- **The delivery manifest hard-coded "expect 281 passed" while the real run was 310.** The client would have seen the mismatch on their first run. Changed to "all pass, 0 failed": numbers that expire do not belong in a deliverable.
+- **The delivery manifest hard-coded "expect 281 passed" while the real run was 310.** <!-- sync:skip historical, not current --> The client would have seen the mismatch on their first run. Changed to "all pass, 0 failed": numbers that expire do not belong in a deliverable.
 - **The test count was hard-coded in eight outward-facing files and drifted three times in three months** (299 → 301 → 304 → 310). Wrote `scripts/sync_counts.py` to read pytest and rewrite every file. Any number maintained by memory will eventually be wrong.
 
 ## Where it honestly stops

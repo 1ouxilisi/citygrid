@@ -1,6 +1,6 @@
 # 把电力规划规范编译成可执行的计算链
 
-**一个独立交付的项目：citygrid 2.53.0 · 329 项测试 · Python · 开源**
+**一个独立交付的项目：citygrid 2.53.0 · 332 项测试 · Python · 开源**
 
 ---
 
@@ -51,7 +51,7 @@
 
 ```
 pip install -e .
-python -m pytest citygrid/tests -q        # 329 passed
+python -m pytest citygrid/tests -q        # 332 passed
 python -m citygrid check -c citygrid/examples/shanghai_shibei.json
 python -m citygrid baseline               # 20 城公开数据覆盖率
 ```
@@ -82,7 +82,7 @@ CI 跑 Python 3.9 / 3.11 / 3.12，三版本全绿。
 ## 三个踩过的坑（都可复现）
 
 - **按名字查会漏项。** 偏差披露返回的文本里，规则名是手写的「10kV 母线并列短路电流」，而规则表里叫「10kV 母线短路电流（并列）」，按名字匹配会静默漏掉 R07。改成按位置对齐才修好——这类 bug 不报错，只是少一条，最难发现。
-- **交付清单里写死了「期望 281 passed」，实际跑是 310。** 客户一跑就发现对不上。改成「全部通过，0 failed」：会过期的数字不该进交付物。
+- **交付清单里写死了「期望 281 passed」，实际跑是 310。** <!-- sync:skip 历史叙述，不是当前断言 --> 客户一跑就发现对不上。改成「全部通过，0 failed」：会过期的数字不该进交付物。
 - **测试数在 8 个对外文件里硬编码，三个月内漏过三次**（299→301→304→310）。写了 `scripts/sync_counts.py`，跑完 pytest 正则同步所有文件——凡是靠人记的数字，最后都会错。
 
 ## 诚实的边界

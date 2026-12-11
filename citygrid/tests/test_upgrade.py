@@ -566,5 +566,34 @@ class TestWatch(unittest.TestCase):
         self.assertIn("全部", txt)
         self.assertNotIn("19 项", txt)
 
+
+
+class TestSyncCountsGuard(unittest.TestCase):
+    """数字同步脚本必须分得清「当前断言」和「历史叙述」。"""
+
+    def _mod(self):
+        import importlib.util
+        path = os.path.join(_REPO, "scripts", "sync_counts.py")
+        spec = importlib.util.spec_from_file_location("sync_counts", path)
+        m = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(m)
+        return m
+
+    def test_replaces_current_claim(self):
+        txt = self._mod()._apply("共 301 项测试，全部可复跑。", 329)
+        self.assertIn("329 项测试", txt)
+        self.assertNotIn("301", txt)
+
+    def test_protects_historical_narrative(self):
+        """「当时写死了 281、实际跑 310」讲的是过去，改成 329 就是篡改叙述。"""
+        line = "- 交付清单写死了「期望 281 passed」，实际跑是 310。 <!-- sync:skip -->"
+        out = self._mod()._apply(line, 329)
+        self.assertIn("281", out)
+        self.assertIn("310", out)
+
+    def test_english_pattern_too(self):
+        txt = self._mod()._apply("It ships 301 tests today.", 329)
+        self.assertIn("329 tests", txt)
+
 if __name__ == "__main__":
     unittest.main()

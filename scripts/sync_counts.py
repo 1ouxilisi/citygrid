@@ -12,6 +12,11 @@
     python3 scripts/sync_counts.py
 
 它只做一件事：跑一遍 pytest，拿到真实条数，替换下面 FILES 里的旧数字。
+
+按行替换，遇到带 `sync:skip` 的行整行跳过。这一条是被咬出来的：技术说明里
+有一句「交付清单写死了『期望 281 passed』，实际跑是 310」——那是历史叙述，
+281 在当时是对的。整文件替换会把它改成 329，于是「当时写错了 281」变成了
+「当时写错了 329」，叙述失真。凡是要讲过去的数字，都得能豁免。
 不改任何别的字，替换前打印将要改的位置，改完再打印一次。
 """
 import os
@@ -34,6 +39,8 @@ FILES = [
     os.path.join(ROOT, "docs", "github-about.md"),
     os.path.join(ROOT, "docs", "one-pager-zh.md"),
     os.path.join(ROOT, "docs", "one-pager-en.md"),
+    os.path.join(UP, "对外内容", "技术说明-一页.md"),
+    os.path.join(UP, "对外内容", "技术说明-一页-EN.md"),
 ]
 
 # 数字后面跟这些词的地方，就是要同步的位置
@@ -43,6 +50,19 @@ PATTERNS = [
     r"(\d+)(\s+项测试)",
     r"(\d+)(\s*项测试)",
 ]
+
+
+def _sub_all(line, n, patterns):
+    for pat in patterns:
+        line = re.sub(pat, lambda m: str(n) + m.group(2), line)
+    return line
+
+def _apply(text, n):
+    """按行替换；带 sync:skip 的行整行跳过，用于保护历史叙述。"""
+    return "\n".join(
+        line if "sync:skip" in line else _sub_all(line, n, PATTERNS)
+        for line in text.split("\n"))
+
 
 def real_count():
     r = subprocess.run([sys.executable, "-m", "pytest", "-q"], cwd=ROOT,
@@ -63,16 +83,17 @@ def main():
             continue
         with open(path, encoding="utf-8") as f:
             old = f.read()
-        new = old
-        for pat in PATTERNS:
-            new = re.sub(pat, lambda m: str(n) + m.group(2), new)
+        new = _apply(old, n)
         if new != old:
             with open(path, "w", encoding="utf-8") as f:
                 f.write(new)
             touched += len(re.findall(r"\b%d\b" % n, new)) - len(re.findall(r"\b%d\b" % n, old))
             print("  已更新 %s" % os.path.relpath(path, UP))
     print("改动处数：%d" % max(touched, 0))
-    print("提醒：视频逐字稿里的英文数字（three hundred and ten）脚本不转，手改。")
+    print("提醒：下面三处本脚本改不到，必须手动同步——")
+    print("  1) 视频逐字稿的英文数字（如 three hundred and twenty-nine）")
+    print("  2) GitHub 仓库 About 栏的 description / topics（在 API 上，不在文件里）")
+    print("  3) 作品集站点 index.html 的首屏 stats 与项目卡片（另一个仓库）")
     print("下一步：python3 -m pytest -q 复核，再打包。")
 
 
