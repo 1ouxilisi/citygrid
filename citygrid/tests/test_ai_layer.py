@@ -7,6 +7,7 @@
 """
 import importlib
 import json
+import re
 import os
 import sys
 import unittest
@@ -129,6 +130,17 @@ class TestExplainSelfAudit(unittest.TestCase):
         txt = ex.explain_all(self.issues, self.sm)
         allow = g.whitelist(self.city, self.issues, self.sm)
         self.assertEqual(g.audit(txt, allow), [])
+
+        # 英文备忘录是同一条线上的另一半：对外文本不许夹中文、不许漏条。
+        em = importlib.import_module(_PKG + ".enmemo")
+        memo = em.memo(self.city, self.issues, self.sm, project="case", version="x")
+        self.assertIsNone(re.search(r"[\u4e00-\u9fff]", memo),
+                          "英文备忘录里出现了中文——英文客户看不懂的那半句最容易漏")
+        for i in self.issues:
+            self.assertIn("| %s |" % i["id"], memo)
+        for i in self.issues:
+            if not i["ok"]:
+                self.assertIn(i["id"], memo.split("## 3.")[1])
 
     def test_mention_all_failures(self):
         txt = ex.explain_all(self.issues, self.sm)
