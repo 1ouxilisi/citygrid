@@ -82,6 +82,19 @@ class TestFault(unittest.TestCase):
         self.assertAlmostEqual(corrected / plain, 1.0157, delta=0.002)
         self.assertAlmostEqual(sc.solve(net())["k_t"], 0.98311, places=5)
 
+        # 对外文案里那个"过/不过翻面"的例子必须真能复现，否则就是在客户面前编数：
+        # 80 MVA / 11% / 5000 MVA 系统，不校正 39.83 kA（40 kA 柜过），校正后 40.52 kA（超）。
+        n = {"fault": {"un_kv": 10, "c_max": 1.1},
+             "sources": [{"name": "grid", "ssc_mva": 5000, "un_kv": 110, "rx": 0.1}],
+             "transformers": [{"name": "T1", "sr_mva": 80, "ukr_pct": 11,
+                               "pkr_kw": 200, "un_lv_kv": 10}]}
+        plain = sc.solve(dict(n, apply_kt=False))["ik_ka"]
+        corr = sc.solve(dict(n, apply_kt=True))["ik_ka"]
+        self.assertAlmostEqual(plain, 39.83, delta=0.02)
+        self.assertAlmostEqual(corr, 40.52, delta=0.02)
+        self.assertLessEqual(plain, 40.0)          # 不校正：40 kA 柜"过"
+        self.assertGreater(corr, 40.0)             # 校正后：同一面柜"超"
+
     def test_kappa(self):
         # R/X = 0.1 → κ = 1.02 + 0.98·e^(−0.3) = 1.7458
         self.assertAlmostEqual(self.f.kappa(complex(0.1, 1.0)), 1.7458, places=3)
