@@ -73,6 +73,56 @@ def stale_hits(text: str) -> list[tuple[int, str]]:
     return out
 
 
+# 站点上没人链接、但还活着的页面：这类文件最危险——搜索能搜到、翻历史能找到，
+# 里面是三个月前的数字，改版时谁也不会想起来改它。
+ENTRY = ["index.html", "services.html", "services-en.html"]
+
+# 故意不链在页面上的，必须在这里写明理由。没写理由又走不到的，就是要删的。
+ALLOWED_UNLINKED = {
+    "resume-zh.html": "简历的 HTML 源，build-resume.sh 打印成 resume.pdf",
+    "resume-en.html": "同上，英文版",
+    "portfolio-links.html": "对外发送用的一页链接表，靠链接发出去，不在站内导航",
+}
+
+
+def site_pages(names: list[str]) -> list[str]:
+    """根目录下所有 .html/.pdf，排除构建脚本与资源目录。"""
+    out = []
+    for n in names:
+        low = n.lower()
+        if "/" in n:
+            continue
+        if low.endswith((".html", ".pdf")):
+            out.append(n)
+    return sorted(out)
+
+
+def _links(html: str) -> set[str]:
+    clean = strip_b64(html)
+    found = set()
+    for m in re.finditer(r"""(?:href|src)\s*=\s*["']([^"'#?]+)""", clean):
+        u = m.group(1)
+        if u.startswith(("http://", "https://", "mailto:", "data:", "//")):
+            continue
+        u = u.lstrip("./")
+        if u:
+            found.add(u)
+    return found
+
+
+def orphans(pages: dict[str, str], files: list[str]) -> list[str]:
+    """从入口页出发能不能走到。走不到的就算是死文件。"""
+    seen, stack = set(ENTRY), list(ENTRY)
+    while stack:
+        cur = stack.pop()
+        html = pages.get(cur, "")
+        for t in _links(html):
+            if t in pages and t not in seen:
+                seen.add(t)
+                stack.append(t)
+    return [f for f in files if f.endswith(".html") and f not in seen and f not in ALLOWED_UNLINKED]
+
+
 def local_count() -> int:
     """跑一遍 pytest，拿真实条数。"""
     out = subprocess.run(
@@ -116,13 +166,16 @@ def main() -> int:
     ap.add_argument("--token", default=os.environ.get("GITHUB_TOKEN", ""))
     ap.add_argument("--offline", action="store_true")
     ap.add_argument("--site-dir", default="", help="本地站点仓库副本；给了就先扫本地，再扫远端")
+    ap.add_argument("--orphans", action="store_true", help="只查死文件：没人链接但还活着的页面")
     a = ap.parse_args()
 
     actual = local_count()
     print(f"仓库实际：{actual} 项测试\n")
-    if a.offline:
+    if a.offline and not a.orphans:
         print("（--offline：跳过远端核对）")
         return 0
+    if a.orphans:
+        return _orphan_pass(a, token_note=not a.site_dir)
     if not a.token:
         print("没有 token。设 GITHUB_TOKEN 或用 --token。", file=sys.stderr)
         return 2
@@ -174,6 +227,31 @@ def main() -> int:
         return 1
     print("全部一致。")
     return 0
+
+
+def _orphan_pass(a, token_note: bool) -> int:
+    """列出根目录里没人链接的页面。"""
+    pages: dict[str, str] = {}
+    if a.site_dir:
+        for f in sorted(os.listdir(a.site_dir)):
+            if f.endswith(".html"):
+                pages[f] = open(os.path.join(a.site_dir, f), encoding="utf-8", errors="ignore").read()
+        files = [f for f in os.listdir(a.site_dir)]
+    else:
+        api = f"https://api.github.com/repos/{SITE}/contents"
+        listing = json.loads(_get(api, a.token))
+        files = [d["name"] for d in listing]
+        for f in site_pages(files):
+            if f.endswith(".html"):
+                pages[f] = _get(f"{api}/{f}", a.token, raw=True)
+    dead = orphans(pages, files)
+    if not dead:
+        print("没有死文件：入口页能走到每一个 html。")
+        return 0
+    for f in dead:
+        print(f"  !!  {f}：没有任何页面链接到它，但 URL 还能打开（里面是旧数字）")
+    print(f"\n{len(dead)} 个死文件。要么删掉，要么从入口页链上并改数——别让它挂着。")
+    return 1
 
 
 def _report_stale(path: str, hits: list[tuple[int, str]], where: str) -> None:

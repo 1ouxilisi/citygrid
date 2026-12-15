@@ -636,6 +636,16 @@ class TestPublishedChecks(unittest.TestCase):
         self.assertEqual(mod.stale_hits("10kV 出线 333.3 MW"), [])
         self.assertEqual(mod.stale_hits("data:image/png;base64,AAA274AAA"), [])
 
+        # 死文件检测：没人链接的页面要被抓出来，声明过理由的不算。
+        pages = {
+            "index.html": '<a href="./a.html">a</a><a href="https://x">out</a>',
+            "a.html": "<p>linked</p>",
+            "b.html": "<p>orphan with 274 项回归</p>",
+            "resume-zh.html": "<p>build source</p>",
+        }
+        files = list(pages) + ["portfolio.pdf"]
+        self.assertEqual(mod.orphans(pages, files), ["b.html"])
+
 
 if __name__ == "__main__":
     unittest.main()
