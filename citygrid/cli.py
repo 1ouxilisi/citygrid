@@ -856,8 +856,15 @@ def cmd_sc(a):
     if not a.input:
         print("需要 -i 指定输入（xlsx 或 json），或用 --template 先导一张空白表")
         return
-    net = read_excel(a.input) if a.input.lower().endswith((".xlsx", ".xlsm")) \
-        else load_network(a.input)
+    try:
+        net = read_excel(a.input) if a.input.lower().endswith((".xlsx", ".xlsm")) \
+            else load_network(a.input)
+    except ValueError as e:                 # 客户表不合规：把整张问题清单一次说完
+        lines = [ln for ln in str(e).splitlines() if ln.startswith("  - ")]
+        print("输入表被退回，%d 处要改：" % len(lines))
+        for ln in lines:
+            print(ln)
+        sys.exit(2)
     r = solve(net)
 
     z = r["z_ohm"]

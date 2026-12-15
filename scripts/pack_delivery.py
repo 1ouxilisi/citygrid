@@ -94,13 +94,20 @@ def pack_sc(xlsx, project, client, out_root, no_zip=False):
 
     slug = "".join(ch if ch.isalnum() else "-" for ch in project)[:40].strip("-") or "case"
     out = os.path.join(out_root, slug)
-    if os.path.isdir(out):
-        shutil.rmtree(out)
-    os.makedirs(out)
 
     print("1/3 读客户表并算")
-    net = read_excel(xlsx)
+    try:
+        net = read_excel(xlsx)
+    except ValueError as e:                 # 表格不合格就当场退回，不出半个交付包
+        lines = [ln for ln in str(e).splitlines() if ln.startswith("  - ")]
+        print("客户表未通过体检，%d 处要改（未生成交付包）：" % len(lines))
+        for ln in lines:
+            print(ln)
+        return 2
     res = solve(net)
+    if os.path.isdir(out):                  # 体检过了才建目录，退回时不留半个包
+        shutil.rmtree(out)
+    os.makedirs(out)
     wb = os.path.join(out, "result.xlsx")
     write_excel(res, wb)
     print("  · Ik'' = %.2f kA  ip = %.1f kA  R/X = %.3f"

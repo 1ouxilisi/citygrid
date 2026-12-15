@@ -144,6 +144,38 @@ class TestExcel(unittest.TestCase):
         with self.assertRaises(ValueError):          # 没有电源，算不出来
             sc.read_excel(self.xlsx)
 
+        # 客户表是合同的一半：列位一挪、量纲一错，按位置取值的结果安静地错。
+        # 这里钉住三种真会发生的破坏，每种都要被抓到且能读懂。
+        from openpyxl import load_workbook
+        sc.write_template(self.xlsx, sc.load_network(_EX))
+
+        wb = load_workbook(self.xlsx)
+        ws = wb["Sources"]
+        ws["B1"], ws["C1"] = "Un_kV", "Ssc_MVA"           # 整列对调
+        ws["B2"], ws["C2"] = 110, 5000
+        wb.save(self.xlsx)
+        msg = "\n".join(sc.validate_workbook(self.xlsx))
+        self.assertIn("Sources!B: expected 'Ssc_MVA'", msg)
+
+        sc.write_template(self.xlsx, sc.load_network(_EX))
+        wb = load_workbook(self.xlsx)
+        for r in (2, 3):
+            wb["Transformers"].cell(row=r, column=3).value = 0.105   # 百分数写成小数
+        wb.save(self.xlsx)
+        msg = "\n".join(sc.validate_workbook(self.xlsx))
+        self.assertIn("looks like a fraction", msg)
+
+        sc.write_template(self.xlsx, sc.load_network(_EX))
+        wb = load_workbook(self.xlsx)
+        wb["Fault"]["B2"] = 0                              # 电压填 0 → 结果会是 0 kA
+        wb.save(self.xlsx)
+        msg = "\n".join(sc.validate_workbook(self.xlsx))
+        self.assertIn("nominal voltage must be > 0", msg)
+
+        # 合规表必须一条问题都不报，否则体检本身会拦掉正常客户
+        sc.write_template(self.xlsx, sc.load_network(_EX))
+        self.assertEqual(sc.validate_workbook(self.xlsx), [])
+
     def test_write_result_workbook(self):
         r = sc.solve(sc.load_network(_EX))
         out = os.path.join(self.dir, "result.xlsx")

@@ -236,14 +236,137 @@ def _rows(ws):
         yield row
 
 
+_SCHEMA = {
+    "Fault": ["Parameter", "Value"],
+    "Sources": ["Name", "Ssc_MVA", "Un_kV", "R_over_X"],
+    "Transformers": ["Name", "Sr_MVA", "ukr_pct", "Pkr_kW", "Un_lv_kV"],
+    "Cables": ["Name", "r_ohm_km", "x_ohm_km", "length_km", "parallel"],
+}
+
+
+def _as_float(v):
+    """客户表里的数常常是文本。能转就给数，转不了给 None，别抛。"""
+    if v is None:
+        return None
+    if isinstance(v, (int, float)):
+        return float(v)
+    try:
+        return float(str(v).strip().replace(",", ""))
+    except (TypeError, ValueError):
+        return None
+
+
+def validate_workbook(path: str) -> list:
+    """把客户填的表当合同看：列位、量纲、量级都查一遍，一次把问题列全。
+
+    为什么必须是列位检查：read_excel 按位置取值，客户把列一挪，数还是数，
+    结果却是错的——这种错不会报错，只会安静地交付出去。
+    """
+    from openpyxl import load_workbook
+    from openpyxl.utils import get_column_letter
+
+    wb = load_workbook(path, data_only=True)
+    probs = []
+    for s in _SCHEMA:
+        if s not in wb.sheetnames:
+            probs.append("Sheet '%s' is missing (the template has Fault, Sources, "
+                         "Transformers, Cables)." % s)
+    for sheet, cols in _SCHEMA.items():
+        if sheet not in wb.sheetnames:
+            continue
+        ws = wb[sheet]
+        hdr = [c.value for c in ws[1]] if ws.max_row else []
+        for i, name in enumerate(cols):
+            got = hdr[i] if i < len(hdr) else None
+            if str(got or "").strip().lower() != name.lower():
+                probs.append(
+                    "%s!%s: expected '%s', found %s — do not move or rename columns."
+                    % (sheet, get_column_letter(i + 1), name,
+                       "'%s'" % got if got not in (None, "") else "nothing"))
+        for i in range(len(cols), len(hdr)):
+            if hdr[i] not in (None, ""):
+                probs.append("%s!%s: unexpected column '%s' — did a column get "
+                             "inserted?" % (sheet, get_column_letter(i + 1), hdr[i]))
+
+        for r, row in enumerate(ws.iter_rows(min_row=2, values_only=True), start=2):
+            if row is None or all(v in (None, "") for v in row):
+                continue
+            where = "%s row %d" % (sheet, r)
+            if sheet == "Fault":
+                k = str(row[0] or "").strip().lower()
+                val = _as_float(row[1]) if len(row) > 1 else None
+                if k in ("un_kv", "un", "c_max", "cmax", "c", "apply_kt", "kt") and val is None:
+                    probs.append("%s: '%s' has no number (%r)." % (where, row[0], row[1]))
+                    continue
+                if k in ("un_kv", "un") and val is not None and val <= 0:
+                    probs.append("%s: nominal voltage must be > 0, got %g." % (where, val))
+                elif k in ("c_max", "cmax", "c") and val is not None and not 0.9 <= val <= 1.25:
+                    probs.append("%s: voltage factor c should be 0.95-1.10 per IEC 60909-0 "
+                                 "§4.2, got %g." % (where, val))
+                continue
+
+            need = cols[1:]                      # 第一列是名字，可以空
+            nums = [_as_float(row[i + 1]) if len(row) > i + 1 else None
+                    for i in range(len(need))]
+            for i, v in enumerate(nums):
+                if v is None:
+                    label = "blank" if len(row) <= i + 1 or row[i + 1] in (None, "")                         else "not a number (%r)" % (row[i + 1],)
+                    # 允许留空的可选项：R_over_X / Pkr_kW / x_ohm_km / parallel 之外都必填
+                    optional = {"R_over_X", "Pkr_kW", "x_ohm_km", "parallel"}
+                    if need[i] not in optional:
+                        probs.append("%s: '%s' is %s." % (where, need[i], label))
+            n = dict(zip(need, nums))
+            if n.get("Ssc_MVA") is not None and n["Ssc_MVA"] <= 0:
+                probs.append("%s: Ssc_MVA must be > 0, got %g." % (where, n["Ssc_MVA"]))
+            if sheet != "Sources" and n.get(cols[1]) is not None and n[cols[1]] <= 0:
+                probs.append("%s: %s must be > 0, got %g." % (where, cols[1], n[cols[1]]))
+            if sheet == "Transformers":
+                if n.get("ukr_pct") is not None and not 0 < n["ukr_pct"] < 100:
+                    probs.append("%s: ukr_pct is a percentage (e.g. 10.5), got %g."
+                                 % (where, n["ukr_pct"]))
+                elif n.get("ukr_pct") is not None and n["ukr_pct"] < 1:
+                    probs.append("%s: ukr_pct = %g looks like a fraction. Give the "
+                                 "percentage on rated power (10.5, not 0.105) — a 10x "
+                                 "impedance error moves Ik'' by roughly the same factor."
+                                 % (where, n["ukr_pct"]))
+                if (n.get("Pkr_kW") is not None and n.get("Sr_MVA") is not None
+                        and n["Pkr_kW"] > 0.1 * n["Sr_MVA"] * 1000):
+                    probs.append("%s: Pkr_kW = %g is above 10%% of rated power (%g kVA). "
+                                 "Check the unit — copper losses are in kW, not kVA."
+                                 % (where, n["Pkr_kW"], n["Sr_MVA"] * 1000))
+                if n.get("Pkr_kW") is not None and n["Pkr_kW"] < 0:
+                    probs.append("%s: Pkr_kW cannot be negative, got %g." % (where, n["Pkr_kW"]))
+                if n.get("Un_lv_kV") is not None and n["Un_lv_kV"] <= 0:
+                    probs.append("%s: Un_lv_kV must be > 0, got %g." % (where, n["Un_lv_kV"]))
+            if sheet == "Cables":
+                for col in ("r_ohm_km", "x_ohm_km"):
+                    if n.get(col) is not None and n[col] < 0:
+                        probs.append("%s: %s cannot be negative, got %g." % (where, col, n[col]))
+                if n.get("length_km") is not None and n["length_km"] <= 0:
+                    probs.append("%s: length_km must be > 0, got %g." % (where, n["length_km"]))
+                if n.get("parallel") is not None and n["parallel"] < 1:
+                    probs.append("%s: parallel must be >= 1, got %g." % (where, n["parallel"]))
+
+    if not any(probs):
+        srcs = sum(1 for row in wb["Sources"].iter_rows(min_row=2, values_only=True)
+                   if row and _as_float(row[1]) is not None) if "Sources" in wb.sheetnames else 0
+        txs = sum(1 for row in wb["Transformers"].iter_rows(min_row=2, values_only=True)
+                  if row and _as_float(row[1]) is not None) if "Transformers" in wb.sheetnames else 0
+        if not srcs and not txs:
+            probs.append("Nothing feeds the fault: fill at least one row in Sources "
+                         "(grid infeed) or Transformers.")
+    return probs
+
+
 def read_excel(path: str) -> dict:
     """Read the four-sheet input workbook into the network dict solve() expects."""
     from openpyxl import load_workbook
 
+    probs = validate_workbook(path)
+    if probs:
+        raise ValueError("input workbook rejected (%d problem(s)):\n  - %s"
+                         % (len(probs), "\n  - ".join(probs)))
     wb = load_workbook(path, data_only=True)
-    missing = [s for s in _SHEETS if s not in wb.sheetnames]
-    if missing:
-        raise ValueError("workbook is missing sheet(s): %s" % ", ".join(missing))
 
     fault = {"un_kv": 10.0, "c_max": 1.10}
     apply_kt = True
@@ -293,8 +416,6 @@ def read_excel(path: str) -> dict:
             "parallel": int(row[4]) if row[4] is not None else 1,
         })
 
-    if not net["sources"] and not net["transformers"]:
-        raise ValueError("no source and no transformer: nothing can feed the fault")
     return net
 
 
