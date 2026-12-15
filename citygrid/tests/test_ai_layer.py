@@ -157,6 +157,14 @@ class TestExplainSelfAudit(unittest.TestCase):
         self.assertIn("40 kA", holds[0])
         self.assertIn("40 kA**", txt.split("First rating that holds")[1])
 
+        # 交付消息里的数必须跟着这一单走，不能是从样例抄的三处
+        msg = sn.delivery_message(res)
+        self.assertIsNone(re.search(r"[\u4e00-\u9fff]", msg))
+        self.assertIn("%.2f kA" % res["ik_ka"], msg)
+        self.assertIn("First rating that holds: 40 kA", msg)
+        fake = dict(res, ik_ka=27.4)                   # 换个结果，判断也得跟着换
+        self.assertIn("31.5 kA", sn.delivery_message(fake))
+
     def test_mention_all_failures(self):
         txt = ex.explain_all(self.issues, self.sm)
         for i in self.issues:

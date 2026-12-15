@@ -105,10 +105,40 @@ def _verdict(ik):
     tail = (" All listed ratings hold, so the choice is set by criteria other "
             "than withstand current."
             if not nxt else
-            " The next lower rating (%g kA) is exceeded, so %g kA is the first "
-            "one that holds." % (nxt[-1], r))
+            " The next lower rating (%g kA) is exceeded." % nxt[-1])
     return ("First rating that holds: **%g kA** (margin %.1f%%)." % (r, (r / ik - 1) * 100)
             + tail)
+
+
+DELIVERY = """Hi — done, and attached.
+
+```
+result.xlsx          Result / Impedance / Meta — the calculation
+short-circuit.pdf    one page: the reading, and what it does not cover
+README.txt           how to re-run it
+```
+
+**The reading**: Ik'' comes out at **{ik:.2f} kA** at the {un:g} kV busbar. {verdict}
+
+Every figure in `Result` is a sum of a line in `Impedance`, so it can be re-added
+by hand; the formulas are cited per row. If a reviewer asks where a number came
+from, that sheet is the answer.
+
+**What this does not cover**: meshed networks, motor contribution, the minimum
+current case used for protection grading, earthing and arc flash. If any of those
+is in scope for you, say so — that is a different piece of work, not a bigger
+version of this one.
+
+If the sheet is accurate and this is what you needed, a short review helps me
+more than anything else at this stage. If you have a second substation to check,
+a repeat case is $250 — same sheet, same turnaround.
+"""
+
+
+def delivery_message(res):
+    """交付消息里那三处数字必须来自这一单，不能从样例上抄。"""
+    return DELIVERY.format(ik=res["ik_ka"], un=res["un_kv"],
+                           verdict=_verdict(res["ik_ka"]).replace("**", ""))
 
 
 def note(res, net, project="case", client="", version="", sheet="input.xlsx"):

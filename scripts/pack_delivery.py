@@ -92,6 +92,7 @@ def pack_sc(xlsx, project, client, out_root, no_zip=False):
     from citygrid import scnote
     from citygrid.iec60909 import read_excel, solve, write_excel
 
+
     slug = "".join(ch if ch.isalnum() else "-" for ch in project)[:40].strip("-") or "case"
     out = os.path.join(out_root, slug)
 
@@ -126,6 +127,10 @@ def pack_sc(xlsx, project, client, out_root, no_zip=False):
     print("  · %s%s" % (os.path.basename(md), " + pdf" if ok else ""))
 
     print("3/3 交付说明")
+    msg = os.path.join(out_root, slug + "-message.txt")
+    with open(msg, "w", encoding="utf-8") as f:
+        f.write(scnote.delivery_message(res))
+    print("  · %s（发客户的那条，数已按本单填好）" % os.path.basename(msg))
     with open(os.path.join(out, "README.txt"), "w", encoding="utf-8") as f:
         f.write(SC_NOTE.format(project=project, version=__version__))
 
@@ -233,7 +238,7 @@ def main() -> int:
         os.remove(pdf.replace(".pdf", ".html"))
     print("  · %s%s" % (os.path.basename(md), " + pdf" if ok else ""))
 
-    print("3/3 交付说明")
+    print("3/3 交付说明（城市级打包不带 message.txt）")
     with open(os.path.join(out, "README.txt"), "w", encoding="utf-8") as f:
         f.write(NOTE.format(project=project, version=__version__))
 
