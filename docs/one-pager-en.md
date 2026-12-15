@@ -1,6 +1,6 @@
 # Compiling grid-planning codes into an auditable calculation chain
 
-**An independently delivered project: citygrid 2.53.0 · 335 tests · Python · open source**
+**An independently delivered project: citygrid 2.53.1 · 335 tests · Python · open source**
 
 ---
 
