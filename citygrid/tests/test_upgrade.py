@@ -598,7 +598,10 @@ class TestSyncCountsGuard(unittest.TestCase):
 
 
 class TestPublishedChecks(unittest.TestCase):
-    """对外四个面上写的测试数，得能被正则抓到——抓不到就等于没人管。"""
+    """对外四个面上写的测试数，得能被正则抓到；站点的旧数字，得能被扫出来。
+
+    抓不到就等于没人管——274 在站点上活了三个月，就是因为没有东西去读它。
+    """
 
     SAMPLES = {
         "GitHub About": ("20 rule clauses, 332 tests, four real districts.", 332),
@@ -622,6 +625,17 @@ class TestPublishedChecks(unittest.TestCase):
             m = re.search(pats[name], text)
             self.assertIsNotNone(m, name)
             self.assertEqual(int(m.group(1)), want, name)
+
+        # 过期数字守卫：旧数要被抓到，正确的数、工程量、base64 都不能误报。
+        # 274 这个数在站点上活了三个月，因为没有任何东西会去读它。
+        self.assertTrue(mod.stale_hits("95-case eval + 274 regression tests"))
+        self.assertTrue(mod.stale_hits("95 条评测集 + 274 项回归这一档"))
+        self.assertTrue(mod.stale_hits("citygrid 2.53.0"))
+        self.assertEqual(mod.stale_hits("95-case eval + 307 regression tests"), [])
+        self.assertEqual(mod.stale_hits("335 tests behind it, 20 clauses"), [])
+        self.assertEqual(mod.stale_hits("10kV 出线 333.3 MW"), [])
+        self.assertEqual(mod.stale_hits("data:image/png;base64,AAA274AAA"), [])
+
 
 if __name__ == "__main__":
     unittest.main()

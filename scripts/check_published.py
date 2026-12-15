@@ -36,6 +36,43 @@ CHECKS = [
 ]
 
 
+# 站点上不该再出现的过期数字。判据不是"某个数对不对"，而是"某个数还在不在"——
+# 234/274/306/332/333 都是历史上真实写过的值，每次改完，总有一页忘掉。
+# 只列 7 个页面：任何人打开域名都可能看到的那几页。
+SITE_FILES = [
+    "index.html",
+    "portfolio-en.html",
+    "portfolio-links.html",
+    "resume-zh.html",
+    "resume-en.html",
+    "services.html",
+    "services-en.html",
+]
+
+_STALE = (
+    r"(?<![\d.])(274|232|233|237|306|332|333)\s*(?:项测试|项回归|项|tests?|regression)"
+    r"|(?<![\d.])2\.5[0-2]\.\d"
+    r"|(?<![\d.])2\.53\.0"
+)
+STALE_RE = re.compile(_STALE)
+
+_B64 = re.compile(r"data:[^;]+;base64,[A-Za-z0-9+/=\s]+")
+
+
+def strip_b64(text: str) -> str:
+    """站点把图片内联成 base64，那串里全是数字，不摘掉会假阳性。"""
+    return _B64.sub("[IMG]", text)
+
+
+def stale_hits(text: str) -> list[tuple[int, str]]:
+    """返回 (行号, 命中的字符串)。空列表代表这一页干净。"""
+    clean = strip_b64(text)
+    out = []
+    for m in STALE_RE.finditer(clean):
+        out.append((clean[: m.start()].count("\n") + 1, m.group(0)))
+    return out
+
+
 def local_count() -> int:
     """跑一遍 pytest，拿真实条数。"""
     out = subprocess.run(
@@ -68,6 +105,9 @@ def fetch(kind: str, token: str) -> str:
         return _get(f"{api}/repos/{REPO}", token)
     if kind == "index":
         return _get(f"{api}/repos/{SITE}/contents/index.html", token)
+    if kind.startswith("site:"):
+        path = kind.split(":", 1)[1]
+        return _get(f"{api}/repos/{SITE}/contents/{path}", token, raw=True)
     raise ValueError(kind)
 
 
@@ -75,6 +115,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--token", default=os.environ.get("GITHUB_TOKEN", ""))
     ap.add_argument("--offline", action="store_true")
+    ap.add_argument("--site-dir", default="", help="本地站点仓库副本；给了就先扫本地，再扫远端")
     a = ap.parse_args()
 
     actual = local_count()
@@ -108,12 +149,39 @@ def main() -> int:
             print(f"  !!  {name}: 写着 {got}，实际 {actual}")
             bad += 1
 
+    # 第二道：过期数字守卫。不判断"这个数对不对"，只判断"旧数还在不在页面上"。
+    print("\n过期数字扫描")
+    for path in SITE_FILES:
+        if a.site_dir:
+            fp = os.path.join(a.site_dir, path)
+            if os.path.exists(fp):
+                hits = stale_hits(open(fp, encoding="utf-8", errors="ignore").read())
+                _report_stale(path, hits, "本地")
+                bad += 1 if hits else 0
+                continue
+        try:
+            hits = stale_hits(_get(f"https://api.github.com/repos/{SITE}/contents/{path}", a.token, raw=True))
+        except Exception as e:
+            print(f"  ??  {path}: 取不到（{type(e).__name__}）")
+            bad += 1
+            continue
+        _report_stale(path, hits, "远端")
+        bad += 1 if hits else 0
+
     print()
     if bad:
         print(f"{bad} 处不一致或取不到。改完记得三个地方一起动：仓库文件、About、站点。")
         return 1
     print("全部一致。")
     return 0
+
+
+def _report_stale(path: str, hits: list[tuple[int, str]], where: str) -> None:
+    if not hits:
+        print(f"  ok  {path}（{where}）")
+        return
+    for line, tok in hits:
+        print(f"  !!  {path}（{where}）第 {line} 行：{tok}")
 
 
 if __name__ == "__main__":
