@@ -69,7 +69,7 @@ citygrid {version} — short-circuit check
 What is in this folder
 ----------------------
 result.xlsx       Result / Impedance / Meta — the calculation itself, English
-short-circuit.md  one page: what was checked, the reading against switchgear
+short-circuit.md  one to two pages: what was checked, the reading against switchgear
                   ratings, and what the number does not cover
                   (.pdf when the build machine has pandoc + chromium)
 
