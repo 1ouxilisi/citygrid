@@ -625,3 +625,30 @@ class TestPublishedChecks(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+class TestDxfOutput:
+    """图纸同时出 DXF：CAD 交付靠它，坏了 Premium 那档就交不出东西。"""
+
+    def test_pdf_writes_dxf_sibling(self, tmp_path):
+        import ezdxf
+        from citygrid.drawlib import Sheet
+
+        s = Sheet(100, 80, name="测试图", no="T-01")
+        s.line(10, 10, 90, 70)
+        s.text(20, 20, "测试", h=3)
+        pdf = tmp_path / "t.pdf"
+        s.to_pdf(str(pdf))
+        dxf = tmp_path / "t.dxf"
+        assert dxf.exists(), "to_pdf 没顺带写出 DXF"
+        doc = ezdxf.readfile(str(dxf))
+        assert len(doc.modelspace()) > 0
+        assert doc.header["$INSUNITS"] == 4  # 毫米
+
+    def test_env_switch_turns_it_off(self, tmp_path, monkeypatch):
+        from citygrid.drawlib import Sheet
+
+        monkeypatch.setenv("CITYGRID_NO_DXF", "1")
+        s = Sheet(100, 80, name="测试图", no="T-02")
+        s.line(10, 10, 90, 70)
+        s.to_pdf(str(tmp_path / "n.pdf"))
+        assert not (tmp_path / "n.dxf").exists()

@@ -357,6 +357,9 @@ class Sheet:
         self._mpl(fig, axp, self.paper, 1.0)
         fig.savefig(path, format="pdf", facecolor="white")
         plt.close(fig)
+        # 同一份几何数据顺带出一份 DXF（CAD 交付用）；CITYGRID_NO_DXF=1 可关掉
+        if str(path).lower().endswith(".pdf") and os.environ.get("CITYGRID_NO_DXF") != "1":
+            self.to_dxf(str(path)[:-4] + ".dxf")
         return path
 
     def to_png(self, path, dpi=110):
