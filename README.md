@@ -71,7 +71,7 @@ python -m citygrid build -c citygrid/examples/shanghai_shibei.json -o out
 
 `out/` 下会得到 6 张 A2 图纸（PDF）、技术指标报告（docx）、设备材料与投资估算（xlsx）。
 
-一件活打包用 `python3 scripts/pack_delivery.py -c <算例.json> --project "<项目名>" -o delivery/`：出图纸、报告、清册、英文备忘录，按 drawings/ report/ memo/ 分好目录并压成 zip，附中英对照的交付说明。交付英文客户时用 `python3 scripts/en_memo.py -c <算例.json> -o memo.md`：出一到两页英文发现备忘录（哪些条款没过、差多少、代价在哪），报告本体与图纸仍是中文——条文出处中文才可引用。命令行共 20 个子命令，`python -m citygrid --help` 查看。常用几个：
+一件活打包用 `python3 scripts/pack_delivery.py -c <算例.json> --project "<项目名>" -o delivery/`：出图纸、报告、清册、英文备忘录，按 drawings/ report/ memo/ 分好目录并压成 zip，附中英对照的交付说明。短路单算例走另一条路：`python3 scripts/pack_delivery.py --sc <客户填的 xlsx> --project "<项目名>" -o delivery/`，出 `result.xlsx`（Result/Impedance/Meta 三表，全英文）+ 一页英文《short-circuit》，里面有按 20/25/31.5/40 kA 档位对照的读数判断和不覆盖范围；这一档没有中文交付物。交付英文客户时用 `python3 scripts/en_memo.py -c <算例.json> -o memo.md`：出一到两页英文发现备忘录（哪些条款没过、差多少、代价在哪），报告本体与图纸仍是中文——条文出处中文才可引用。命令行共 20 个子命令，`python -m citygrid --help` 查看。常用几个：
 
 | 命令 | 作用 |
 |---|---|

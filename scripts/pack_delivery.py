@@ -63,6 +63,80 @@ clauses. The investment figure is a reference estimate, not a quotation.
 """
 
 
+SC_NOTE = """{project}
+citygrid {version} — short-circuit check
+
+What is in this folder
+----------------------
+result.xlsx       Result / Impedance / Meta — the calculation itself, English
+short-circuit.md  one page: what was checked, the reading against switchgear
+                  ratings, and what the number does not cover
+                  (.pdf when the build machine has pandoc + chromium)
+
+Nothing here is in Chinese, including the workbook: this tier has no Chinese
+deliverable and needs none.
+
+Reproduce
+---------
+    python3 -m citygrid sc -i input.xlsx -o result.xlsx
+
+Not covered
+-----------
+Meshed networks, motor contribution, the minimum current case used for
+protection grading, thermal equivalent current, earthing and arc flash.
+"""
+
+
+def pack_sc(xlsx, project, client, out_root, no_zip=False):
+    """$350 档：客户表进去，结果工作簿 + 一页英文说明出来。"""
+    from citygrid import scnote
+    from citygrid.iec60909 import read_excel, solve, write_excel
+
+    slug = "".join(ch if ch.isalnum() else "-" for ch in project)[:40].strip("-") or "case"
+    out = os.path.join(out_root, slug)
+    if os.path.isdir(out):
+        shutil.rmtree(out)
+    os.makedirs(out)
+
+    print("1/3 读客户表并算")
+    net = read_excel(xlsx)
+    res = solve(net)
+    wb = os.path.join(out, "result.xlsx")
+    write_excel(res, wb)
+    print("  · Ik'' = %.2f kA  ip = %.1f kA  R/X = %.3f"
+          % (res["ik_ka"], res["ip_ka"], res["r_over_x"]))
+
+    print("2/3 英文说明")
+    txt = scnote.note(res, net, project=project, client=client,
+                      version=__version__, sheet=os.path.basename(xlsx))
+    md = os.path.join(out, "short-circuit.md")
+    with open(md, "w", encoding="utf-8") as f:
+        f.write(txt)
+    pdf = md.replace(".md", ".pdf")
+    ok = render_pdf(md, pdf)
+    if ok:
+        os.remove(pdf.replace(".pdf", ".html"))
+    print("  · %s%s" % (os.path.basename(md), " + pdf" if ok else ""))
+
+    print("3/3 交付说明")
+    with open(os.path.join(out, "README.txt"), "w", encoding="utf-8") as f:
+        f.write(SC_NOTE.format(project=project, version=__version__))
+
+    if no_zip:
+        print("完成 → %s" % out)
+        return 0
+    zpath = out.rstrip("/") + ".zip"
+    with zipfile.ZipFile(zpath, "w", zipfile.ZIP_DEFLATED) as z:
+        for name in sorted(os.listdir(out)):
+            p = os.path.join(out, name)
+            if os.path.isfile(p) and not name.endswith((".pyc", ".html")):
+                z.write(p, name)
+    print("完成 → %s（%d 个文件，%.2f MB）"
+          % (zpath, len(zipfile.ZipFile(zpath).namelist()),
+             os.path.getsize(zpath) / 1048576))
+    return 0
+
+
 def run(cmd):
     p = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
     if p.returncode not in (0, 1):        # build 用 1 表示"有严重不通过"
@@ -97,7 +171,8 @@ def render_pdf(md_path, pdf_path):
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("-c", "--config", required=True)
+    ap.add_argument("-c", "--config", help="城市级算例 JSON（Standard/Premium 档）")
+    ap.add_argument("--sc", metavar="XLSX", help="客户填的短路输入表（$350 档）")
     ap.add_argument("-o", "--output", default="delivery")
     ap.add_argument("--project", default="")
     ap.add_argument("--client", default="")
@@ -105,6 +180,12 @@ def main() -> int:
     ap.add_argument("--split-mb", type=float, default=0,
                     help="整包超过这个体积时，另出 -small（不含 DXF/PNG）与 -cad（只有 DXF）两个包")
     a = ap.parse_args()
+    if bool(a.config) == bool(a.sc):
+        ap.error("要么 -c <算例 JSON>，要么 --sc <客户 xlsx>，二选一")
+
+    if a.sc:
+        project = a.project or os.path.splitext(os.path.basename(a.sc))[0]
+        return pack_sc(a.sc, project, a.client, a.output, a.no_zip)
 
     cfg = json.load(open(a.config, encoding="utf-8"))
     project = a.project or cfg.get("name", "case")

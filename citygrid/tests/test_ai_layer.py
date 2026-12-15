@@ -142,6 +142,21 @@ class TestExplainSelfAudit(unittest.TestCase):
             if not i["ok"]:
                 self.assertIn(i["id"], memo.split("## 3.")[1])
 
+        # 短路那一档的说明同理：只有一个判断（按档位够不够），且必须与算出的 Ik'' 一致。
+        sn = importlib.import_module(_PKG + ".scnote")
+        iec = importlib.import_module(_PKG + ".iec60909")
+        net = iec.read_excel(os.path.join(_HERE, "..", "examples", "iec60909_10kv.xlsx"))
+        res = iec.solve(net)
+        txt = sn.note(res, net, project="case", version="x", sheet="input.xlsx")
+        self.assertIsNone(re.search(r"[\u4e00-\u9fff]", txt),
+                          "短路说明是英文客户直接读的，不许夹中文")
+        self.assertIn("%.2f kA" % res["ik_ka"], txt)
+        # 论断必须跟着数走：38.08 kA 下只有 40 kA 档 holds
+        holds = [ln for ln in txt.splitlines() if ln.endswith("| holds |")]
+        self.assertEqual(len(holds), 1)
+        self.assertIn("40 kA", holds[0])
+        self.assertIn("40 kA**", txt.split("First rating that holds")[1])
+
     def test_mention_all_failures(self):
         txt = ex.explain_all(self.issues, self.sm)
         for i in self.issues:
