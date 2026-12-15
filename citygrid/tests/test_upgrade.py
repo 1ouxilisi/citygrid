@@ -663,6 +663,15 @@ class TestPublishedChecks(unittest.TestCase):
         embed2 = 'data:application/zip;base64,' + _b64.b64encode(buf2.getvalue()).decode()
         self.assertEqual(mod.zip_hits(embed2), [])
 
+        # 上游漂移：读 lcg 的三个句式，和读站点上对应写法的正则。
+        # 上游 README 一改句式，这里先炸，而不是等线上数字过期三个月。
+        self.assertEqual(
+            re.search(r"pytest`?\s*\*\*(\d+)\*\*\s*项全绿", "`pytest` **316** 项全绿").group(1), "316"
+        )
+        self.assertEqual(re.search(r'^version\s*=\s*"([^"]+)"', 'version = "0.19.11"', re.M).group(1), "0.19.11")
+        pat = dict((p, pat) for p, pat, _k, _l in mod.CLAIMS)["index.html"]
+        self.assertEqual(re.search(pat, "316 项 pytest（v0.19.11）").groups(), ("316", "0.19.11"))
+
 
 if __name__ == "__main__":
     unittest.main()

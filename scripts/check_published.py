@@ -147,6 +147,85 @@ def zip_hits(html: str) -> list[tuple[str, str]]:
     return out
 
 
+# ---------------------------------------------------------------------------
+# 上游漂移：站点上引用的是别人仓库的数字，那些数字会自己往前跑。
+# 2026-12-15 一天之内 lcg 从 307/18-73/0.19.4 变成 316/19-73/0.19.11，站点
+# 一个字都没跟着动——因为没有任何东西去读上游。这一段就是去读。
+# ---------------------------------------------------------------------------
+
+LCG = "1ouxilisi/livestream-compliance-guard"
+
+# (页面, 正则, 期望字段, 显示名)
+CLAIMS = [
+    ("index.html", r"(\d+) 项 pytest（v([\d.]+)）", ("tests", "version"), "首页证据格"),
+    ("resume-zh.html", r"v([\d.]+) · (\d+) 项测试", ("version", "tests"), "中文简历抬头"),
+    ("resume-en.html", r"v([\d.]+) · (\d+) tests", ("version", "tests"), "英文简历抬头"),
+    ("portfolio-en.html", r"(\d+) pytest \(v([\d.]+)\)", ("tests", "version"), "英文页仓库列表"),
+    ("portfolio-links.html", r"(\d+) tests · 95 gold", ("tests",), "链接页"),
+    ("services.html", r"评测集 \+ (\d+) 项回归", ("tests",), "中文报价页"),
+    ("services-en.html", r"eval \+ (\d+) regression", ("tests",), "英文报价页"),
+    ("resume-zh.html", r"(\d+) 条核心规则", ("core_rules",), "中文简历规则数"),
+    ("resume-en.html", r"(\d+) core rules", ("core_rules",), "英文简历规则数"),
+    ("resume-zh.html", r"共 (\d+) 条生效", ("global_rules",), "中文简历全局规则"),
+    ("resume-en.html", r"\((\d+) active with", ("global_rules",), "英文简历全局规则"),
+]
+
+
+def _raw(path: str, token: str, repo: str = LCG) -> str:
+    return _get(f"https://api.github.com/repos/{repo}/contents/{path}", token, raw=True)
+
+
+def upstream_facts(token: str) -> dict:
+    """从 lcg 自己的仓库里读：版本、测试数、核心/全局规则与替换数。"""
+    py = _raw("pyproject.toml", token)
+    rd = _raw("README.md", token)
+    rules = json.loads(_raw("rules/rules.v1.json", token))
+
+    f = {"version": re.search(r'^version\s*=\s*"([^"]+)"', py, re.M).group(1)}
+    m = re.search(r"pytest`?\s*\*\*(\d+)\*\*\s*项全绿", rd)
+    f["tests"] = m.group(1)
+    f["core_rules"] = str(len(rules["rules"]))
+    f["core_repl"] = str(len(rules["replacements"]))
+    g_r, g_p = len(rules["rules"]), len(rules["replacements"])
+    for d in json.loads(_get(f"https://api.github.com/repos/{LCG}/contents/rules/plugins", token)):
+        if d["name"].startswith("_"):
+            continue
+        j = json.loads(_raw(f"rules/plugins/{d['name']}", token))
+        g_r += len(j.get("rules", []))
+        g_p += len(j.get("replacements", []))
+    f["global_rules"], f["global_repl"] = str(g_r), str(g_p)
+    return f
+
+
+def upstream_pass(a) -> int:
+    facts = upstream_facts(a.token)
+    print("上游实值（" + LCG.split("/")[1] + "）：" + " ".join(f"{k}={v}" for k, v in facts.items()))
+    pages: dict[str, str] = {}
+    bad = 0
+    for page, pat, keys, label in CLAIMS:
+        if page not in pages:
+            try:
+                pages[page] = _get(f"https://api.github.com/repos/{SITE}/contents/{page}", a.token, raw=True)
+            except Exception as e:
+                print(f"  ??  {page}: 取不到（{type(e).__name__}）")
+                bad += 1
+                continue
+        m = re.search(pat, strip_b64(pages[page]))
+        if not m:
+            print(f"  ??  {page} · {label}: 正则没命中，页面可能改版了")
+            bad += 1
+            continue
+        got = {k: m.group(i + 1) for i, k in enumerate(keys)}
+        wrong = {k: (v, facts[k]) for k, v in got.items() if v != facts[k]}
+        if wrong:
+            for k, (v, w) in wrong.items():
+                print(f"  !!  {page} · {label}: {k} 写 {v}，上游 {w}")
+            bad += 1
+        else:
+            print(f"  ok  {page} · {label}: " + " ".join(f"{k}={v}" for k, v in got.items()))
+    return bad
+
+
 def local_count() -> int:
     """跑一遍 pytest，拿真实条数。"""
     out = subprocess.run(
@@ -191,6 +270,7 @@ def main() -> int:
     ap.add_argument("--offline", action="store_true")
     ap.add_argument("--site-dir", default="", help="本地站点仓库副本；给了就先扫本地，再扫远端")
     ap.add_argument("--orphans", action="store_true", help="只查死文件：没人链接但还活着的页面")
+    ap.add_argument("--upstream", action="store_true", help="只查上游漂移：站点引用的仓库数字有没有变")
     a = ap.parse_args()
 
     actual = local_count()
@@ -200,6 +280,10 @@ def main() -> int:
         return 0
     if a.orphans:
         return _orphan_pass(a, token_note=not a.site_dir)
+    if a.upstream:
+        n = upstream_pass(a)
+        print("\n上游一致。" if not n else f"\n{n} 处与上游不一致。")
+        return 0 if not n else 1
     if not a.token and not a.site_dir:
         print("没有 token。设 GITHUB_TOKEN 或用 --token / --site-dir。", file=sys.stderr)
         return 2
@@ -253,6 +337,9 @@ def main() -> int:
             for name, tok in z_hits:
                 print(f"  !!  {path} 内嵌包 {name}：{tok}")
             bad += 1
+
+    print("\n上游漂移（lcg）")
+    bad += upstream_pass(a)
 
     print()
     if bad:
