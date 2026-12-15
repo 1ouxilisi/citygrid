@@ -102,6 +102,8 @@ def main() -> int:
     ap.add_argument("--project", default="")
     ap.add_argument("--client", default="")
     ap.add_argument("--no-zip", action="store_true")
+    ap.add_argument("--split-mb", type=float, default=0,
+                    help="整包超过这个体积时，另出 -small（不含 DXF/PNG）与 -cad（只有 DXF）两个包")
     a = ap.parse_args()
 
     cfg = json.load(open(a.config, encoding="utf-8"))
@@ -160,9 +162,25 @@ def main() -> int:
                     continue
                 p = os.path.join(root, name)
                 z.write(p, os.path.relpath(p, out))
+    size = os.path.getsize(zpath) / 1048576
     print("完成 → %s（%d 个文件，%.1f MB）"
-          % (zpath, len(zipfile.ZipFile(zpath).namelist()),
-             os.path.getsize(zpath) / 1048576))
+          % (zpath, len(zipfile.ZipFile(zpath).namelist()), size))
+
+    if a.split_mb and size > a.split_mb:
+        small = out.rstrip("/") + "-small.zip"
+        cad = out.rstrip("/") + "-cad.zip"
+        for target, keep in ((small, lambda n: not n.endswith((".dxf", ".png"))),
+                             (cad, lambda n: n.endswith(".dxf"))):
+            with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as z:
+                for root, dirs, fs in os.walk(out):
+                    dirs[:] = [d for d in dirs if d != "__pycache__"]
+                    for name in fs:
+                        if name.endswith((".pyc", ".html")) or not keep(name):
+                            continue
+                        p = os.path.join(root, name)
+                        z.write(p, os.path.relpath(p, out))
+            print("  · %s（%.2f MB）" % (os.path.basename(target),
+                                        os.path.getsize(target) / 1048576))
     return 0
 
 
