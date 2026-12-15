@@ -646,6 +646,23 @@ class TestPublishedChecks(unittest.TestCase):
         files = list(pages) + ["portfolio.pdf"]
         self.assertEqual(mod.orphans(pages, files), ["b.html"])
 
+        # 内嵌下载包：base64 整段被摘掉了，里面那份 README 的旧数得单独扫。
+        import base64 as _b64
+        import io as _io
+        import zipfile as _zip
+        buf = _io.BytesIO()
+        with _zip.ZipFile(buf, "w") as z:
+            z.writestr("citygrid/README.md", "Source, the 333 tests and the CLI")
+            z.writestr("outputs/a.txt", "Ik'' = 38.08 kA")
+        embed = 'data:application/zip;base64,' + _b64.b64encode(buf.getvalue()).decode()
+        self.assertEqual(mod.zip_hits(embed), [("citygrid/README.md", "333 tests")])
+
+        buf2 = _io.BytesIO()
+        with _zip.ZipFile(buf2, "w") as z:
+            z.writestr("citygrid/README.md", "Source, the 335 tests and the CLI")
+        embed2 = 'data:application/zip;base64,' + _b64.b64encode(buf2.getvalue()).decode()
+        self.assertEqual(mod.zip_hits(embed2), [])
+
 
 if __name__ == "__main__":
     unittest.main()

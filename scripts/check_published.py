@@ -17,12 +17,14 @@ from __future__ import annotations
 
 import argparse
 import base64
+import io
 import json
 import os
 import re
 import subprocess
 import sys
 import urllib.request
+import zipfile
 
 REPO = "1ouxilisi/citygrid"
 SITE = "1ouxilisi/1ouxilisi.github.io"
@@ -123,6 +125,28 @@ def orphans(pages: dict[str, str], files: list[str]) -> list[str]:
     return [f for f in files if f.endswith(".html") and f not in seen and f not in ALLOWED_UNLINKED]
 
 
+def zip_hits(html: str) -> list[tuple[str, str]]:
+    """页面里内嵌的 zip 也要扫。
+
+    strip_b64 把 base64 整段摘掉了，所以「下载包里那份 README 还写着 333」
+    对过期数字守卫是完全隐形的——而这个包正是客户点「Download」拿到的东西。
+    """
+    out: list[tuple[str, str]] = []
+    for m in re.finditer(r"data:application/zip;base64,([A-Za-z0-9+/=\s]+)", html):
+        raw = base64.b64decode(re.sub(r"\s", "", m.group(1)))
+        try:
+            z = zipfile.ZipFile(io.BytesIO(raw))
+        except zipfile.BadZipFile:
+            out.append(("<内嵌 zip 解析失败>", "文件损坏"))
+            continue
+        for n in z.namelist():
+            if not n.endswith((".md", ".txt", ".html")):
+                continue
+            for _line, tok in stale_hits(z.read(n).decode("utf-8", "ignore")):
+                out.append((n, tok))
+    return out
+
+
 def local_count() -> int:
     """跑一遍 pytest，拿真实条数。"""
     out = subprocess.run(
@@ -176,13 +200,15 @@ def main() -> int:
         return 0
     if a.orphans:
         return _orphan_pass(a, token_note=not a.site_dir)
-    if not a.token:
-        print("没有 token。设 GITHUB_TOKEN 或用 --token。", file=sys.stderr)
+    if not a.token and not a.site_dir:
+        print("没有 token。设 GITHUB_TOKEN 或用 --token / --site-dir。", file=sys.stderr)
         return 2
 
     cache: dict[str, str] = {}
     bad = 0
-    for name, kind, pat in CHECKS:
+    if not a.token:
+        print("（没有 token：跳过 About 与站点四处比对，只扫本地页面）\n")
+    for name, kind, pat in CHECKS if a.token else []:
         try:
             if kind not in cache:
                 cache[kind] = fetch(kind, a.token)
@@ -205,21 +231,28 @@ def main() -> int:
     # 第二道：过期数字守卫。不判断"这个数对不对"，只判断"旧数还在不在页面上"。
     print("\n过期数字扫描")
     for path in SITE_FILES:
+        text, where = None, "远端"
         if a.site_dir:
             fp = os.path.join(a.site_dir, path)
             if os.path.exists(fp):
-                hits = stale_hits(open(fp, encoding="utf-8", errors="ignore").read())
-                _report_stale(path, hits, "本地")
-                bad += 1 if hits else 0
+                text, where = open(fp, encoding="utf-8", errors="ignore").read(), "本地"
+        if text is None:
+            try:
+                text = _get(f"https://api.github.com/repos/{SITE}/contents/{path}", a.token, raw=True)
+            except Exception as e:
+                print(f"  ??  {path}: 取不到（{type(e).__name__}）")
+                bad += 1
                 continue
-        try:
-            hits = stale_hits(_get(f"https://api.github.com/repos/{SITE}/contents/{path}", a.token, raw=True))
-        except Exception as e:
-            print(f"  ??  {path}: 取不到（{type(e).__name__}）")
-            bad += 1
-            continue
-        _report_stale(path, hits, "远端")
+        hits = stale_hits(text)
+        _report_stale(path, hits, where)
         bad += 1 if hits else 0
+
+        # 页面里可能内嵌一个 zip（下载包），里面那份文档同样会被客户看到。
+        z_hits = zip_hits(text)
+        if z_hits:
+            for name, tok in z_hits:
+                print(f"  !!  {path} 内嵌包 {name}：{tok}")
+            bad += 1
 
     print()
     if bad:
