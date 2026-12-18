@@ -597,6 +597,49 @@ class TestSyncCountsGuard(unittest.TestCase):
 
 
 
+class TestReadmeCounts(unittest.TestCase):
+    """README 里写给客户的计数必须等于仓库真值：子命令数、规则数。
+
+    这两个数此前各自漂过：README 写「20 个子命令」时 --help 已是 37 个；
+    写「内置 19 条规则」时 rules.json 已 20 条。文案说 20、客户一敲 --help 看到 37，
+    是那种不用跑就知道「对不上」的错。
+    """
+
+    def _readme(self):
+        with open(os.path.join(_REPO, "README.md"), encoding="utf-8") as f:
+            return f.read()
+
+    def _n_subcommands(self):
+        import contextlib
+        import io
+        cli = importlib.import_module(_PKG + ".cli")
+        buf = io.StringIO()
+        old = os.environ.get("COLUMNS")
+        os.environ["COLUMNS"] = "260"
+        try:
+            with contextlib.redirect_stdout(buf):
+                with self.assertRaises(SystemExit):
+                    cli.main(["--help"])
+        finally:
+            if old is None:
+                os.environ.pop("COLUMNS", None)
+            else:
+                os.environ["COLUMNS"] = old
+        m = re.search(r"\{([a-z0-9,-]+)\}", buf.getvalue())
+        return len(m.group(1).split(","))
+
+    def test_subcommand_count_matches_cli(self):
+        n = self._n_subcommands()
+        text = self._readme()
+        self.assertIn("命令行共 %d 个子命令" % n, text)
+        self.assertIn("# %d 个子命令" % n, text)
+
+    def test_rule_count_matches_rules_json(self):
+        with open(os.path.join(_ROOT, "rules.json"), encoding="utf-8") as f:
+            n = len(json.load(f)["rules"])
+        self.assertIn("内置 %d 条规则" % n, self._readme())
+
+
 class TestPublishedChecks(unittest.TestCase):
     """对外四个面上写的测试数，得能被正则抓到；站点的旧数字，得能被扫出来。
 

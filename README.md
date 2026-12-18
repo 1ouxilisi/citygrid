@@ -9,21 +9,21 @@
 > [![verify](https://img.shields.io/badge/verify-5%20commands-1F3864)](VERIFY.md)
 >
 > **要商用，看这两份**：[COMMERCIAL.md](COMMERCIAL.md) —— 范围、验收前置、责任上限、30 天保修，一页可直接进合同
-> · [QC.md](QC.md) —— 每次交付前必须过的 17 项检查，一项不过就不发
+> · [QC.md](QC.md) —— 每次交付前必须过的 19 项检查，一项不过就不发
 > · [AI-UPGRADE.md](AI-UPGRADE.md) —— 智能化升级的三条原则：内核不碰模型、模型不产数字、产物可审计
 
 **工程规则，写成软件。**
 
 工程规则平时散在三处：标准条文里、一堆 Excel 里、和某个老工程师的脑子里。第一种要人读，第二种改一个参数全链重做，第三种人一走就没了。这个项目把它们搬到第四处——代码：
 
-20 条规则各带条文号与限值（单算例适用 19 项）　·　7 项交叉校核（容载比 / 短路 / N-1 / 通道 / 电压 / 无功 / 保护）　·　335 项测试　·　4 个真实区域跑通
+20 条规则各带条文号与限值（单算例适用 19 项）　·　7 项交叉校核（容载比 / 短路 / N-1 / 通道 / 电压 / 无功 / 保护）　·　337 项测试　·　4 个真实区域跑通
 
 给一个新区：用地面积、分区负荷密度、主变配置 → 出 220/110kV 站数与容量、10kV 回数、短路与容载比校核、投资估算，以及 6 张 A2 图纸。换城市只换一个 JSON。
 每条结论带条文出处；不合规就报偏差、给整改路径、算整改代价，不把不合格的数字藏起来。
 
 城市电网只是被选中的例子，不是题目本身——规则外置成 JSON，换标准、换场景只改配置。
 
-> Engineering rules, written as software. 20 rule clauses with their source article (19 apply per case), 7 cross-checks, 335 tests, four real districts. Give it area, load density and transformer types; get substations, feeders, a compliance table, cost estimates and draw-ready sheets. The grid is the example, not the point.
+> Engineering rules, written as software. 20 rule clauses with their source article (19 apply per case), 7 cross-checks, 337 tests, four real districts. Give it area, load density and transformer types; get substations, feeders, a compliance table, cost estimates and draw-ready sheets. The grid is the example, not the point.
 
 ## 第二套规则：IEC 60909
 
@@ -35,7 +35,7 @@ citygrid sc --template net.xlsx                 # 导一张空白输入表，四
 citygrid sc -i net.xlsx -o result.xlsx          # 出结果表：汇总 + 逐元件阻抗
 citygrid sc -i examples/iec60909_10kv.json      # 也可以直接吃 json
 python3 citygrid/examples/make_sc_report.py     # 生成一页 A4 的算例报告
-python3 -m pytest citygrid/tests/test_iec60909.py -q   # 335 项测试
+python3 -m pytest citygrid/tests/test_iec60909.py -q   # 337 项测试
 ```
 
 输入是四张平表（Fault / Sources / Transformers / Cables），不是嵌套 JSON——工程师填 Excel，不填配置文件。
@@ -71,12 +71,12 @@ python -m citygrid build -c citygrid/examples/shanghai_shibei.json -o out
 
 `out/` 下会得到 6 张 A2 图纸（PDF）、技术指标报告（docx）、设备材料与投资估算（xlsx）。
 
-一件活打包用 `python3 scripts/pack_delivery.py -c <算例.json> --project "<项目名>" -o delivery/`：出图纸、报告、清册、英文备忘录，按 drawings/ report/ memo/ 分好目录并压成 zip，附中英对照的交付说明。短路单算例走另一条路：`python3 scripts/pack_delivery.py --sc <客户填的 xlsx> --project "<项目名>" -o delivery/`，出 `result.xlsx`（Result/Impedance/Meta 三表，全英文）+ 一到两页英文《short-circuit》，里面有按 20/25/31.5/40 kA 档位对照的读数判断和不覆盖范围；这一档没有中文交付物。客户表进来先过 `iec60909.validate_workbook()`：列位、量纲、量级一次查完，不合格就退回并列出全部问题（`sc` 退出码 2，打包不落目录），避免把错数安静地算成交付。跑完在包外另出一份 `<项目名>-message.txt`：发客户的交付消息，Ik″、能过哪一档、余量三处都按本单算好，不用手抄。目录单文案与交付物是否对得上，用 `python3 scripts/check_catalog.py --catalog <文案.md> --pack <包目录> --tier Basic` 查：文案里点名的文件必须真在包里。交付英文客户时用 `python3 scripts/en_memo.py -c <算例.json> -o memo.md`：出一到两页英文发现备忘录（哪些条款没过、差多少、代价在哪），报告本体与图纸仍是中文——条文出处中文才可引用。命令行共 20 个子命令，`python -m citygrid --help` 查看。常用几个：
+一件活打包用 `python3 scripts/pack_delivery.py -c <算例.json> --project "<项目名>" -o delivery/`：出图纸、报告、清册、英文备忘录，按 drawings/ report/ memo/ 分好目录并压成 zip，附中英对照的交付说明。短路单算例走另一条路：`python3 scripts/pack_delivery.py --sc <客户填的 xlsx> --project "<项目名>" -o delivery/`，出 `result.xlsx`（Result/Impedance/Meta 三表，全英文）+ 一到两页英文《short-circuit》，里面有按 20/25/31.5/40 kA 档位对照的读数判断和不覆盖范围；这一档没有中文交付物。客户表进来先过 `iec60909.validate_workbook()`：列位、量纲、量级一次查完，不合格就退回并列出全部问题（`sc` 退出码 2，打包不落目录），避免把错数安静地算成交付。跑完在包外另出一份 `<项目名>-message.txt`：发客户的交付消息，Ik″、能过哪一档、余量三处都按本单算好，不用手抄。目录单文案与交付物是否对得上，用 `python3 scripts/check_catalog.py --catalog <文案.md> --pack <包目录> --tier Basic` 查：文案里点名的文件必须真在包里。交付英文客户时用 `python3 scripts/en_memo.py -c <算例.json> -o memo.md`：出一到两页英文发现备忘录（哪些条款没过、差多少、代价在哪），报告本体与图纸仍是中文——条文出处中文才可引用。命令行共 37 个子命令，`python -m citygrid --help` 查看。常用几个：
 
 | 命令 | 作用 |
 |---|---|
 | `build` | 出全套图纸与报告 |
-| `check` | 只跑规范校核，打印 17 项逐条判定 |
+| `check` | 只跑规范校核，逐条判定（20 条规则，单算例适用 19 项） |
 | `compare` | 多个算例横向比选 |
 | `split35` | 110kV 容量不够时，比较「升主变 / 加站 / 掺 35kV」三条路 |
 | `zrel` | 可靠性提升措施的边际收益排序 |
@@ -96,7 +96,7 @@ python -m citygrid build -c citygrid/examples/shanghai_shibei.json -o out
 
 ## 规范校核
 
-内置 19 条规则（`R01a`~`R19`），覆盖容载比、负荷密度、短路开断、供电半径、单位投资、单站造价、配变容量，每条带上限下限与条文出处：
+内置 20 条规则（`R01a`、`R01b`、`R02`~`R19`），覆盖容载比、负荷密度、短路开断、供电半径、单位投资、单站造价、配变容量，每条带上限下限与条文出处：
 
 - 220kV 容载比 1.5~2.0（`GB/T 50293—2014`）
 - 110kV 容载比 1.9~2.1（35~110kV 档 7%~12%）
@@ -110,11 +110,11 @@ python -m citygrid build -c citygrid/examples/shanghai_shibei.json -o out
 
 ```
 $ python -m citygrid check -c citygrid/examples/shanghai_shibei.json
-R01a 220kV 容载比 2.014  上限 2.0     ✗ 超 0.014
-R02  110kV 容载比 1.880  下限 1.9     ✗ 差 0.020
-R04  220kV 母线短路 75.3 kA  ≤40      ✗
+规则校核：19 项，通过 11，不通过 8（严重 4 / 告警 3 / 提示 1）
+  !! R01a  220kV 容载比（2 台主变/站）  2.01  限  1.7 ~ 2.0
+  !! R02   110kV 容载比               1.88  限  1.9 ~ 2.1
+  !! R04   220kV 母线短路电流          75.30 限  ≤ 40.0
 ...
-9 项通过 / 8 项不通过
 ```
 
 三条辅助命令都不进计算链，只把「说清楚」这件事做掉：
@@ -137,7 +137,7 @@ $ python -m citygrid job -i 客户文件夹 -o delivery   # 一件活跑完：�
 ```bash
 pip install pytest
 python -m pytest citygrid/tests -q
-# 335 passed
+# 337 passed
 ```
 
 31 个测试文件覆盖计算层（负荷、布点、短路、可靠性、投资）与校验层（规则、八关）。测试锁的是数字，不是「能跑」。
@@ -177,10 +177,10 @@ citygrid/
 ├── prot.py           # 保护定值参数化
 ├── geo.py            # 地理接线图布点算法
 ├── drawlib.py        # 图纸绘制
-├── cli.py            # 18 个子命令
+├── cli.py            # 37 个子命令
 ├── rules.json        # 规则限值
 ├── examples/         # 18 个算例
-└── tests/            # 335 项测试
+└── tests/            # 337 项测试
 ```
 
 ## 已知边界
@@ -203,7 +203,7 @@ citygrid/
 ## 修改它
 
 ```bash
-python -m pytest citygrid/tests -q      # 改完先跑测试，220 项约 7 秒
+python -m pytest citygrid/tests -q      # 改完先跑测试，335 项约 7 秒
 python -m citygrid build -c citygrid/examples/newtown_60km2.json -o out   # 再出一遍图看版式
 ```
 
@@ -213,7 +213,7 @@ python -m citygrid build -c citygrid/examples/newtown_60km2.json -o out   # 再�
 
 首个提交就是 103 个文件的快照，不是按天长出来的。工具先在本地写通，写完才想起来建仓库，所以 git 历史里没有"怎么走到这一步"，只有"走到了"。
 
-这说明一件事：**光看 commit 判断不出这堆代码可不可信**。能判断的只有测试和实跑——335 项测试、四个尺度的算例、三次真机实测、CI 三个版本。代码可以怀疑，跑一遍就不用怀疑。
+这说明一件事：**光看 commit 判断不出这堆代码可不可信**。能判断的只有测试和实跑——337 项测试、四个尺度的算例、三次真机实测、CI 三个版本。代码可以怀疑，跑一遍就不用怀疑。
 
 也正是因为这个，CI 第一次跑就抓出了两个真 bug：一个 f-string 语法只有 3.12 认，另一个字体回退在新版 matplotlib 会抛异常。写了"支持 3.9+"却从没在 3.9 上跑过，这种话只有机器能替我拆穿。
 
