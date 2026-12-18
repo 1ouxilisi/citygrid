@@ -43,6 +43,7 @@ drawings/     six A2 sheets, PDF + DXF (mm units, CAD-ready)
 report/       技术指标报告.docx — engineering report (Chinese)
              设备材料与投资估算.xlsx — bill of quantities and cost (Chinese)
 memo/         findings-memo.md / .pdf — English reading of the same results
+case.json     the input model — every number in this folder comes from it
 
 Language
 --------
@@ -237,6 +238,10 @@ def main() -> int:
     if ok:
         os.remove(pdf.replace(".pdf", ".html"))
     print("  · %s%s" % (os.path.basename(md), " + pdf" if ok else ""))
+
+    # README 写着「To re-run: build -c case.json」，包里就得真有 case.json，
+    # 否则客户照着敲只会得到 file not found。
+    shutil.copyfile(a.config, os.path.join(out, "case.json"))
 
     print("3/3 交付说明（城市级打包不带 message.txt）")
     with open(os.path.join(out, "README.txt"), "w", encoding="utf-8") as f:
