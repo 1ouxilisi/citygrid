@@ -34,7 +34,10 @@ CHECKS = [
     ("GitHub About", "repo", r"(\d+) tests"),
     ("站点首屏 stats", "index", r"<b>(\d+)</b>\s*<span>citygrid 自动化测试"),
     ("站点章节导语", "index", r"从\s*(\d+)\s*项测试"),
-    ("站点项目卡 metric", "index", r'<div class="metric"><b>(\d+)</b>'),
+    # 只认 citygrid 卡那一格：首页后来加了别的项目卡（8000 段语料在它前面），
+    # 只写 <div class="metric"><b>(\d+)</b> 会抓到别人家的数。
+    ("站点项目卡 metric", "index",
+     r'<div class="metric"><b>(\d+)</b><span>项自动化测试</span>'),
 ]
 
 

@@ -607,7 +607,9 @@ class TestPublishedChecks(unittest.TestCase):
         "GitHub About": ("20 rule clauses, 332 tests, four real districts.", 332),
         "站点首屏 stats": ('<b>332</b><span>citygrid 自动化测试</span>', 332),
         "站点章节导语": ("从 332 项测试的电网规划工具", 332),
-        "站点项目卡 metric": ('<div class="metric"><b>332</b><span>项自动化测试</span></div>', 332),
+        # 首页别的卡片也有 metric（8000 段语料排在前面），正则得认准 citygrid 那格
+        "站点项目卡 metric": ('<div class="metric"><b>8000</b><span>段语料</span></div>'
+                         '<div class="metric"><b>332</b><span>项自动化测试</span></div>', 332),
     }
 
     def _mod(self):
