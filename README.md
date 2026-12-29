@@ -12,7 +12,7 @@
 
 | 项目 | 结果 |
 |---|---|
-| 规则 | **20 条**（单算例适用 19 条，带条文号与上下限）；**7 项交叉校核**：容载比 / 短路 / N-1 / 通道 / 电压 / 无功 / 保护 |
+| 规则 | **内置 20 条规则**（单算例适用 19 条，带条文号与上下限）；**7 项交叉校核**：容载比 / 短路 / N-1 / 通道 / 电压 / 无功 / 保护 |
 | 测试 | **337 passed**（`python -m pytest citygrid/tests -q`），31 个测试文件锁定计算层与校核层数字 |
 | 四个尺度跑通 | 新建城区 60 km² / 320 MW（2 座 220kV、6 座 110kV）· 县域 25 km² / 118 MW（1 / 3）· 上海西北 390 km² / 5,719 MW（24 / 43，10kV 954 回）· 昆明呈贡 72 km² / 564 MW（2~5 / 12） |
 | 性能 | 6 张 A2 + 报告+投资表：4 核云主机 **5.9 s**、Windows 笔记本 16.6 s；容载比 1000 万次抽样：CPU 2.05 s → GPU **0.041 s（49.5×）**，前提是随机数/计算/分位统计全在显存，CPU 生成再搬运只有 0.99× |
@@ -30,9 +30,10 @@ python -m citygrid check -c citygrid/examples/shanghai_shibei.json
 python -m citygrid explain -c citygrid/examples/shanghai_shibei.json
 python -m citygrid sc -i examples/iec60909_10kv.json       # IEC 60909 短路
 python -m pytest citygrid/tests -q                         # 337 passed
+python -m citygrid --help                                  # 37 个子命令
 ```
 
-`out/` 产出 6 张 A2 图纸（PDF）、技术指标报告（docx）、设备材料与投资估算（xlsx）；`scripts/pack_delivery.py` 打包成一件活；37 个子命令覆盖 explain / spec / probe / ask / reply / job。
+`out/` 产出 6 张 A2 图纸（PDF）、技术指标报告（docx）、设备材料与投资估算（xlsx）；`scripts/pack_delivery.py` 打包成一件活；命令行共 37 个子命令，覆盖 explain / spec / probe / ask / reply / job。
 
 ---
 
